@@ -1,0 +1,14 @@
+m_old/
+keyframes/
+*.zip
+gemini_generated_video_*.mp4
+document_*.mp4
+Drone_*.mp4
+Camera_*.mp4
+Steadicam_*.mp4
+start_frame.jpg
+last_frame.jpg
+v.mp4
+f/*.mp4
+m/f/
+m/m (2)/
