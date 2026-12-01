@@ -1,0 +1,1123 @@
+00:00.042  color_management | Using config from OCIO: "/snap/blender/7998/5.3/datafiles/colormanagement/config.ocio"
+[    0.0s] mode=quick project=/run/media/sur2004/big/Noyer-Lin
+[    0.0s] layout ...
+[    0.1s] layout done: 20 objects, 600 trees, 106 lamps
+/run/media/sur2004/big/Noyer-Lin/scripts/blender/build_masterplan.py:932: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+[    0.8s] library buildings placed: 15 towers, 6 unique bakes
+[    0.9s] real tree library loaded
+/run/media/sur2004/big/Noyer-Lin/scripts/blender/build_masterplan.py:1319: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+[    0.9s] scene built
+[    0.9s] baking 20 objects, samples=8
+[    1.7s] bevels applied
+Info: Baking map saved to internal image, save it externally or pack it
+[    8.3s] baked Streets_Outer 256px in 6s
+Info: Baking map saved to internal image, save it externally or pack it
+[   13.8s] baked Streets_Core 512px in 5s
+Info: Baking map saved to internal image, save it externally or pack it
+[   18.2s] baked Ground_Core 512px in 4s
+Info: Baking map saved to internal image, save it externally or pack it
+[   19.4s] baked Ground_Outer 256px in 1s
+Info: Baking map saved to internal image, save it externally or pack it
+[   21.0s] baked Pool 256px in 1s
+Info: Baking map saved to internal image, save it externally or pack it
+[   22.8s] baked Square_Mesh 256px in 2s
+Info: Baking map saved to internal image, save it externally or pack it
+[   24.1s] baked Playground_Mesh 256px in 1s
+Info: Baking map saved to internal image, save it externally or pack it
+[   26.2s] baked Daycare_Mesh 256px in 2s
+Info: Baking map saved to internal image, save it externally or pack it
+[   28.5s] baked ElementarySchool_Mesh 256px in 2s
+Info: Baking map saved to internal image, save it externally or pack it
+[   30.9s] baked Hospital_Mesh 256px in 2s
+Info: Baking map saved to internal image, save it externally or pack it
+[   36.0s] baked CommunityCenter_Mesh 512px in 5s
+Info: Baking map saved to internal image, save it externally or pack it
+[   38.1s] baked ShoppingCenter_Mesh 256px in 2s
+Info: Baking map saved to internal image, save it externally or pack it
+[   39.7s] baked Park 256px in 1s
+Info: Baking map saved to internal image, save it externally or pack it
+[   48.6s] baked Neighborhood 512px in 9s
+Info: Baking map saved to internal image, save it externally or pack it
+[   54.9s] baked Tower_01 512px in 6s
+Info: Baking map saved to internal image, save it externally or pack it
+[   63.7s] baked Tower_03 512px in 8s
+Info: Baking map saved to internal image, save it externally or pack it
+[   69.8s] baked Tower_04 512px in 6s
+Info: Baking map saved to internal image, save it externally or pack it
+[   75.8s] baked Tower_05 512px in 6s
+Info: Baking map saved to internal image, save it externally or pack it
+[   81.1s] baked Tower_09 512px in 5s
+Info: Baking map saved to internal image, save it externally or pack it
+[   88.0s] baked Tower_12 512px in 7s
+[   88.1s] bake done
+Info: Saved as "noerling_masterplan_quick.blend"
+INFO Draco is available, use library at /snap/blender/7998/lib/libbf_intern_draco_bridge.so
+INFO MeshOptimizer is available, use library at /snap/blender/7998/lib/libbf_intern_meshopt_bridge.so
+00:26:32 | INFO: Starting glTF 2.0 export
+00:26:32 | INFO: Extracting primitive: CommunityCenter_Glass
+00:26:32 | INFO: Primitives created: 3
+00:26:32 | INFO: Extracting primitive: CommunityCenter_Mesh
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Daycare_Glass
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Daycare_Mesh
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: ElementarySchool_Glass
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: ElementarySchool_Mesh
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Ground_Core
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Ground_Outer
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Hospital_Glass
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Hospital_Mesh
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Neighborhood
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Park
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Playground_Mesh
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Pool
+00:26:32 | INFO: Primitives created: 1
+00:26:32 | INFO: Extracting primitive: Bldg_A_1
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Bldg_B_2
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Bldg_A_3
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Bldg_A_4
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Bldg_A_5
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Bldg_C_6
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: ShoppingCenter_Glass
+00:26:33 | INFO: Primitives created: 2
+00:26:33 | INFO: Extracting primitive: ShoppingCenter_Mesh
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Square_Mesh
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: StreetLamp
+00:26:33 | INFO: Primitives created: 2
+00:26:33 | INFO: Extracting primitive: Streets_Core
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Streets_Outer
+00:26:33 | INFO: Primitives created: 1
+00:26:33 | INFO: Extracting primitive: Tree_MapleGreen
+00:26:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+00:26:35 | INFO: Primitives created: 2
+00:26:35 | INFO: Extracting primitive: Tree_Maple
+00:26:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+00:26:35 | INFO: Primitives created: 2
+00:26:36 | INFO: Extracting primitive: Tree_Cypress
+00:26:37 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_0_3
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_0_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_2_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_2_2
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_cypress_0_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_1_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_cypress_2_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_2_4
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_1_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_2_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_0_2
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_0_4
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_2_3
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_cypress_1_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_2_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_1_2
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_2_2
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_0_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_cypress_1_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_1_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_cypress_2_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_0_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_1_3
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_2_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_0_1
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_1_4
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_cypress_0_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_0_2
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_round_1_0
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Tree_broad_1_2
+00:26:38 | INFO: Primitives created: 2
+00:26:38 | INFO: Extracting primitive: Water
+00:26:38 | INFO: Primitives created: 1
+00:26:38 | INFO: Draco encoder: Encoding mesh CommunityCenter_Glass.
+00:26:38 | INFO: Draco encoder: Encoding mesh CommunityCenter_Mesh.
+00:26:38 | INFO: Draco encoder: Encoding mesh Daycare_Glass.
+00:26:38 | INFO: Draco encoder: Encoding mesh Daycare_Mesh.
+00:26:38 | INFO: Draco encoder: Encoding mesh ElementarySchool_Glass.
+00:26:38 | INFO: Draco encoder: Encoding mesh ElementarySchool_Mesh.
+00:26:38 | INFO: Draco encoder: Encoding mesh Ground_Core.
+00:26:38 | INFO: Draco encoder: Encoding mesh Ground_Outer.
+00:26:38 | INFO: Draco encoder: Encoding mesh Hospital_Glass.
+00:26:38 | INFO: Draco encoder: Encoding mesh Hospital_Mesh.
+00:26:38 | INFO: Draco encoder: Encoding mesh Neighborhood.
+00:26:38 | INFO: Draco encoder: Encoding mesh Park.
+00:26:38 | INFO: Draco encoder: Encoding mesh Playground_Mesh.
+00:26:38 | INFO: Draco encoder: Encoding mesh Pool.
+00:26:38 | INFO: Draco encoder: Encoding mesh Tower_01.
+00:26:38 | INFO: Draco encoder: Encoding mesh Tower_02.
+00:26:38 | INFO: Draco encoder: Encoding mesh Tower_03.
+00:26:38 | INFO: Draco encoder: Encoding mesh Tower_04.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_05.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_06.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_07.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_08.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_09.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_10.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_11.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_12.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_13.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_14.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tower_15.
+00:26:39 | INFO: Draco encoder: Encoding mesh ShoppingCenter_Glass.
+00:26:39 | INFO: Draco encoder: Encoding mesh ShoppingCenter_Mesh.
+00:26:39 | INFO: Draco encoder: Encoding mesh Square_Mesh.
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 20 vertices, 30 indices, raw size: 540, encoded size: 214, compression ratio: 2.52
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 648, encoded size: 214, compression ratio: 3.03
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 648, encoded size: 224, compression ratio: 2.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 10364 vertices, 15534 indices, raw size: 362716, encoded size: 34291, compression ratio: 10.58
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 648, encoded size: 224, compression ratio: 2.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2546 vertices, 3762 indices, raw size: 88996, encoded size: 9819, compression ratio: 9.06
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 40 vertices, 60 indices, raw size: 1080, encoded size: 305, compression ratio: 3.54
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6472 vertices, 9612 indices, raw size: 226328, encoded size: 23557, compression ratio: 9.61
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4 vertices, 6 indices, raw size: 140, encoded size: 165, compression ratio: 0.85
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 16 vertices, 24 indices, raw size: 560, encoded size: 272, compression ratio: 2.06
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 40 vertices, 60 indices, raw size: 1080, encoded size: 302, compression ratio: 3.58
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6404 vertices, 9582 indices, raw size: 224092, encoded size: 23285, compression ratio: 9.62
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 86094 vertices, 125532 indices, raw size: 3257136, encoded size: 275293, compression ratio: 11.83
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2888 vertices, 4302 indices, raw size: 101020, encoded size: 11453, compression ratio: 8.82
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1494 vertices, 2208 indices, raw size: 52224, encoded size: 6621, compression ratio: 7.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3228 vertices, 4830 indices, raw size: 112956, encoded size: 13782, compression ratio: 8.20
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 85445 vertices, 160260 indices, raw size: 3301808, encoded size: 301421, compression ratio: 10.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 184364 vertices, 320448 indices, raw size: 7086240, encoded size: 636039, compression ratio: 11.14
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 85445 vertices, 160260 indices, raw size: 3301808, encoded size: 301421, compression ratio: 10.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 85445 vertices, 160260 indices, raw size: 3301808, encoded size: 301421, compression ratio: 10.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 85445 vertices, 160260 indices, raw size: 3301808, encoded size: 301421, compression ratio: 10.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 149438 vertices, 206442 indices, raw size: 5596360, encoded size: 479109, compression ratio: 11.68
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 548 vertices, 822 indices, raw size: 14796, encoded size: 1055, compression ratio: 14.02
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 648, encoded size: 201, compression ratio: 3.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3660 vertices, 5454 indices, raw size: 128028, encoded size: 13685, compression ratio: 9.36
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3236 vertices, 4902 indices, raw size: 113356, encoded size: 00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_000.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_001.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_002.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_003.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_004.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_005.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_006.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_007.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_008.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_009.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_010.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_011.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_012.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_013.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_014.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_015.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_016.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_017.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_018.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_019.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_020.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_021.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_022.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_023.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_024.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_025.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_026.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_027.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_028.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_029.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_030.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_031.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_032.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_033.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_034.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_035.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_036.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_037.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_038.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_039.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_040.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_041.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_042.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_043.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_044.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_045.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_046.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_047.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_048.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_049.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_050.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_051.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_052.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_053.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_054.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_055.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_056.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_057.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_058.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_059.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_060.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_061.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_062.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_063.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_064.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_065.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_066.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_067.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_068.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_069.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_070.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_071.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_072.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_073.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_074.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_075.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_076.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_077.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_078.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_079.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_080.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_081.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_082.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_083.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_084.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_085.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_086.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_087.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_088.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_089.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_090.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_091.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_092.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_093.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_094.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_095.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_096.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_097.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_098.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_099.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_100.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_101.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_102.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_103.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_104.
+00:26:39 | INFO: Draco encoder: Encoding mesh Lamp_105.
+00:26:39 | INFO: Draco encoder: Encoding mesh Streets_Core.
+00:26:39 | INFO: Draco encoder: Encoding mesh Streets_Outer.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0000.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0001.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0002.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0003.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0004.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0005.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0006.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0007.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0008.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0009.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0010.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0011.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0012.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0013.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0014.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0015.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0016.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0017.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0018.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0019.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0020.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0021.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0022.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0023.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0024.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0025.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0026.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0027.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0028.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0029.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0030.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0031.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0032.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0033.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0034.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0035.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0036.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0037.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0038.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0039.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0040.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0041.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0042.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0043.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0044.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0045.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0046.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0047.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0048.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0049.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0050.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0051.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0052.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0053.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0054.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0055.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0056.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0057.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0058.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0059.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0060.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0061.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0062.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0063.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0064.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0065.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0066.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0067.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0068.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0069.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0070.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0071.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0072.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0073.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0074.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0075.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0076.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0077.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0078.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0079.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0080.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0081.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0082.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0083.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0084.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0085.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0086.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0087.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0088.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0089.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0090.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0091.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0092.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0093.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0094.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0095.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0096.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0097.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0098.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0099.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0100.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0101.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0102.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0103.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0104.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0105.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0106.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0107.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0108.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0109.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0110.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0111.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0112.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0113.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0114.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0115.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0116.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0117.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0118.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0119.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0120.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0121.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0122.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0123.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0124.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0125.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0126.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0127.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0128.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0129.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0130.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0131.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0132.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0133.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0134.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0135.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0136.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0137.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0138.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0139.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0140.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0141.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0142.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0143.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0144.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0145.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0146.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0147.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0148.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0149.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0150.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0151.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0152.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0153.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0154.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0155.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0156.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0157.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0158.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0159.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0160.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0161.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0162.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0163.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0164.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0165.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0166.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0167.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0168.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0169.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0170.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0171.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0172.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0173.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0174.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0175.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0176.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0177.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0178.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0179.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0180.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0181.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0182.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0183.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0184.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0185.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0186.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0187.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0188.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0189.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0190.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0191.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0192.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0193.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0194.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0195.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0196.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0197.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0198.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0199.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0200.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0201.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0202.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0203.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0204.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0205.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0206.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0207.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0208.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0209.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0210.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0211.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0212.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0213.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0214.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0215.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0216.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0217.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0218.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0219.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0220.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0221.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0222.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0223.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0224.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0225.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0226.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0227.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0228.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0229.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0230.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0231.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0232.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0233.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0234.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0235.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0236.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0237.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0238.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0239.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0240.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0241.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0242.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0243.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0244.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0245.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0246.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0247.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0248.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0249.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0250.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0251.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0252.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0253.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0254.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0255.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0256.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0257.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0258.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0259.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0260.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0261.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0262.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0263.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0264.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0265.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0266.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0267.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0268.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0269.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0270.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0271.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0272.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0273.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0274.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0275.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0276.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0277.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0278.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0279.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0280.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0281.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0282.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0283.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0284.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0285.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0286.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0287.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0288.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0289.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0290.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0291.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0292.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0293.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0294.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0295.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0296.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0297.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0298.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0299.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0300.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0301.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0302.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0303.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0304.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0305.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0306.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0307.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0308.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0309.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0310.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0311.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0312.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0313.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0314.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0315.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0316.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0317.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0318.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0319.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0320.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0321.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0322.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0323.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0324.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0325.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0326.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0327.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0328.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0329.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0330.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0331.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0332.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0333.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0334.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0335.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0336.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0337.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0338.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0339.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0340.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0341.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0342.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0343.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0344.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0345.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0346.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0347.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0348.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0349.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0350.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0351.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0352.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0353.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0354.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0355.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0356.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0357.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0358.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0359.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0360.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0361.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0362.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0363.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0364.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0365.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0366.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0367.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0368.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0369.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0370.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0371.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0372.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0373.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0374.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0375.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0376.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0377.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0378.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0379.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0380.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0381.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0382.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0383.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0384.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0385.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0386.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0387.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0388.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0389.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0390.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0391.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0392.
+16501, compression ratio: 6.87
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 58 vertices, 90 indices, raw size: 1572, encoded size: 404, compression ratio: 3.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 42 indices, raw size: 708, encoded size: 248, compression ratio: 2.85
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 27440 vertices, 41160 indices, raw size: 960400, encoded size: 79870, compression ratio: 12.02
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1600 vertices, 2400 indices, raw size: 56000, encoded size: 4750, compression ratio: 11.79
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3310 vertices, 7872 indices, raw size: 121216, encoded size: 29746, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1152 vertices, 1728 indices, raw size: 40320, encoded size: 9169, compression ratio: 4.40
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3310 vertices, 7872 indices, raw size: 121216, encoded size: 29746, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1152 vertices, 1728 indices, raw size: 40320, encoded size: 9169, compression ratio: 4.40
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 5178 vertices, 7674 indices, raw size: 222468, encoded size: 64691, compression ratio: 3.44
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 849 vertices, 1086 indices, raw size: 36132, encoded size: 9826, compression ratio: 3.68
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 884, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 360 vertices, 360 indices, raw size: 9360, encoded size: 2396, compression ratio: 3.91
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 180 vertices, 180 indices, raw size: 4680, encoded size: 1268, compression ratio: 3.69
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 882, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 480 vertices, 480 indices, raw size: 12480, encoded size: 3143, compression ratio: 3.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 300 vertices, 300 indices, raw size: 7800, encoded size: 2036, compression ratio: 3.83
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 324, compression ratio: 3.04
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 144 vertices, 240 indices, raw size: 3936, encoded size: 1001, compression ratio: 3.93
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 885, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 420 vertices, 420 indices, raw size: 10920, encoded size: 2768, compression ratio: 3.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 324, compression ratio: 3.04
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 144 vertices, 240 indices, raw size: 3936, encoded size: 987, compression ratio: 3.99
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 882, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 480 vertices, 480 indices, raw size: 12480, encoded size: 3142, compression ratio: 3.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertice00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0393.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0394.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0395.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0396.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0397.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0398.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0399.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0400.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0401.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0402.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0403.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0404.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0405.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0406.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0407.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0408.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0409.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0410.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0411.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0412.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0413.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0414.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0415.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0416.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0417.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0418.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0419.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0420.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0421.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0422.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0423.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0424.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0425.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0426.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0427.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0428.
+s, 216 indices, raw size: 3600, encoded size: 885, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 420 vertices, 420 indices, raw size: 10920, encoded size: 2753, compression ratio: 3.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 300 vertices, 300 indices, raw size: 7800, encoded size: 2026, compression ratio: 3.85
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 180 vertices, 180 indices, raw size: 4680, encoded size: 1269, compression ratio: 3.69
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 884, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 360 vertices, 360 indices, raw size: 9360, encoded size: 2395, compression ratio: 3.91
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 882, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 480 vertices, 480 indices, raw size: 12480, encoded size: 3143, compression ratio: 3.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 324, compression ratio: 3.04
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 144 vertices, 240 indices, raw size: 3936, encoded size: 991, compression ratio: 3.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 882, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 480 vertices, 480 indices, raw size: 12480, encoded size: 3138, compression ratio: 3.98
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 240 vertices, 240 indices, raw size: 6240, encoded size: 1650, compression ratio: 3.78
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 882, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 480 vertices, 480 indices, raw size: 12480, encoded size: 3132, compression ratio: 3.98
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 180 vertices, 180 indices, raw size: 4680, encoded size: 1267, compression ratio: 3.69
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 324, compression ratio: 3.04
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 144 vertices, 240 indices, raw size: 3936, encoded size: 994, compression ratio: 3.96
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 240 vertices, 240 indices, raw size: 6240, encoded size: 1643, compression ratio: 3.80
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 324, compression ratio: 3.04
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 144 vertices, 240 indices, raw size: 3936, encoded size: 991, compression ratio: 3.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 884, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 360 vertices,00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0429.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0430.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0431.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0432.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0433.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0434.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0435.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0436.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0437.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0438.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0439.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0440.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0441.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0442.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0443.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0444.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0445.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0446.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0447.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0448.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0449.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0450.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0451.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0452.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0453.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0454.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0455.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0456.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0457.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0458.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0459.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0460.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0461.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0462.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0463.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0464.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0465.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0466.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0467.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0468.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0469.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0470.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0471.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0472.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0473.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0474.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0475.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0476.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0477.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0478.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0479.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0480.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0481.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0482.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0483.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0484.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0485.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0486.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0487.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0488.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0489.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0490.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0491.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0492.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0493.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0494.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0495.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0496.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0497.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0498.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0499.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0500.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0501.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0502.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0503.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0504.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0505.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0506.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0507.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0508.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0509.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0510.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0511.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0512.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0513.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0514.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0515.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0516.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0517.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0518.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0519.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0520.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0521.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0522.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0523.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0524.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0525.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0526.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0527.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0528.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0529.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0530.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0531.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0532.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0533.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0534.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0535.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0536.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0537.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0538.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0539.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0540.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0541.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0542.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0543.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0544.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0545.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0546.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0547.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0548.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0549.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0550.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0551.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0552.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0553.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0554.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0555.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0556.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0557.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0558.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0559.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0560.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0561.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0562.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0563.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0564.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0565.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0566.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0567.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0568.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0569.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0570.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0571.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0572.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0573.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0574.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0575.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0576.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0577.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0578.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0579.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0580.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0581.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0582.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0583.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0584.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0585.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0586.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0587.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0588.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0589.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0590.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0591.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0592.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0593.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0594.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0595.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0596.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0597.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0598.
+00:26:39 | INFO: Draco encoder: Encoding mesh Tree_0599.
+00:26:39 | INFO: Draco encoder: Encoding mesh Water.
+00:26:39 | INFO: Finished glTF 2.0 export in 6.871753454208374 s
+
+[   95.9s] exported /run/media/sur2004/big/Noyer-Lin/public/models/noerling/noerling_masterplan.glb (7.0 MB)
+[   95.9s] DONE
+ 360 indices, raw size: 9360, encoded size: 2390, compression ratio: 3.92
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 885, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 420 vertices, 420 indices, raw size: 10920, encoded size: 2759, compression ratio: 3.96
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 300 vertices, 300 indices, raw size: 7800, encoded size: 2028, compression ratio: 3.85
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 884, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 360 vertices, 360 indices, raw size: 9360, encoded size: 2389, compression ratio: 3.92
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 885, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 420 vertices, 420 indices, raw size: 10920, encoded size: 2762, compression ratio: 3.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 324, compression ratio: 3.04
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 144 vertices, 240 indices, raw size: 3936, encoded size: 1002, compression ratio: 3.93
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 884, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 360 vertices, 360 indices, raw size: 9360, encoded size: 2383, compression ratio: 3.93
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 36 vertices, 60 indices, raw size: 984, encoded size: 312, compression ratio: 3.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 240 vertices, 240 indices, raw size: 6240, encoded size: 1644, compression ratio: 3.80
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 132 vertices, 216 indices, raw size: 3600, encoded size: 885, compression ratio: 4.07
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 420 vertices, 420 indices, raw size: 10920, encoded size: 2768, compression ratio: 3.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 312 vertices, 588 indices, raw size: 8664, encoded size: 1455, compression ratio: 5.95
+
+Blender quit

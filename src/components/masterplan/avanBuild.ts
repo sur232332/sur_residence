@@ -1,0 +1,619 @@
+import * as THREE from 'three';
+import { CityBuilder, flowerbed } from './kit';
+import { carousel, climbPyramid, curvedBench as bench, goal, pitchSurround, rrShape, flat, roundGazebo, seesaw, springRider, swingSet, waveSlide } from './curved';
+
+/** Compact Avan (Yerevan) district data produced by scripts/avan/build_avan.py from OpenStreetMap */
+export interface AvanData {
+  box: [number, number];
+  b: [number, number, number[], number][]; // kind, levels, flat xz polygon, amenity index
+  r: [number, number, number[]][]; // class, width, flat xz polyline
+  zebra: number[][]; cars: number[][]; drive: number[][]; lamps: number[][]; bus: number[][];
+  benches: number[][]; gazebo: number[][]; pitch: number[][];
+  park: number[]; play: number[]; treeA: number[][]; treeB: number[][];
+}
+
+/** index in `AvanData.b[..][3]` -> amenity id (same order as TARGETS in the python script) */
+export const BUILDING_AMENITY = ['shopping', 'daycare', 'hospital', 'school', 'sports'];
+
+// ───────────────────────── raw triangle buffer ─────────────────────────
+type V3 = [number, number, number];
+class Buf {
+  pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = [];
+  hasColor = false;
+  tri(a: V3, b: V3, c: V3, want: V3, ua: [number, number], ub: [number, number], uc: [number, number], rgb?: [number, number, number]) {
+    let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+    let ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    let nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (nx * want[0] + ny * want[1] + nz * want[2] < 0) {
+      [b, c] = [c, b]; [ub, uc] = [uc, ub]; nx = -nx; ny = -ny; nz = -nz;
+    }
+    const l = Math.hypot(nx, ny, nz);
+    if (l < 1e-9) return;
+    nx /= l; ny /= l; nz /= l;
+    for (const [v, u] of [[a, ua], [b, ub], [c, uc]] as [V3, [number, number]][]) {
+      this.pos.push(v[0], v[1], v[2]); this.nor.push(nx, ny, nz); this.uv.push(u[0], u[1]);
+      if (rgb) { this.col.push(rgb[0], rgb[1], rgb[2]); this.hasColor = true; }
+    }
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    if (this.hasColor) g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+const rgbOf = (hex: string, k = 1): [number, number, number] => {
+  const c = new THREE.Color(hex);
+  return [Math.min(1.4, c.r * k), Math.min(1.4, c.g * k), Math.min(1.4, c.b * k)];
+};
+const hash = (i: number, s = 0) => {
+  let h = (i * 2654435761 + s * 40503) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+};
+const pick = <T,>(arr: T[], r: number) => arr[Math.min(arr.length - 1, Math.floor(r * arr.length))];
+
+// Yerevan palette: pink / apricot tuff, cream & white panel blocks, warm beige
+const TUFF = ['#d9a58a', '#cf9a7e', '#e0b08f', '#c98f74', '#d6a07d'];
+const BEIGE = ['#e3c4a0', '#dcc7a6', '#e8d6b8', '#d9bf98'];
+const WHITE = ['#eee8dc', '#e6e0d2', '#f2efe6', '#e9e1cf'];
+const BROWN_TUFF = ['#8a5444', '#94604c', '#7f4c3e', '#9a6652'];
+const PANEL = ['#d3c9b8', '#cbc1ae', '#dcd3c2', '#c6bba7'];
+const GARAGE = ['#a79f93', '#b8a58a', '#9d9488'];
+const ROOF_FLAT = ['#9a978f', '#8c8a85', '#a5a29a', '#7f7d78'];
+const ROOF_GABLE = ['#9aa3a8', '#7f9fb0', '#a0522d', '#b8b8b0', '#8c5b3e', '#6f8f9a', '#b5573b'];
+
+function wallColor(k: number, r: number, am: string | undefined): string {
+  if (am === 'daycare') return '#f0c978';
+  if (am === 'school') return '#e7c58c';
+  if (am === 'hospital') return '#f1ede4';
+  if (am === 'shopping' || am === 'sports') return '#d8dde2';
+  if (k === 0) return pick(GARAGE, r);
+  if (k === 2) return r < 0.62 ? pick(PANEL, r * 1.6) : r < 0.82 ? pick(TUFF, (r - 0.62) * 5) : pick(BROWN_TUFF, (r - 0.82) * 5.5);
+  if (k === 3) return pick(BEIGE, r);
+  if (k === 4) return r < 0.5 ? pick(WHITE, r * 2) : pick(BEIGE, (r - 0.5) * 2);
+  return r < 0.5 ? pick(TUFF, r * 2) : r < 0.86 ? pick(BEIGE, (r - 0.5) * 2.8) : pick(WHITE, (r - 0.86) * 7);
+}
+
+const ll = (lat: number, lon: number) => [(lon - 44.571) * 111320 * Math.cos((40.218 * Math.PI) / 180), -(lat - 40.218) * 111320];
+
+function area(p: number[][]) {
+  let s = 0;
+  for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; s += p[i][0] * q[1] - q[0] * p[i][1]; }
+  return s / 2;
+}
+
+function gableRoof(buf: Buf, pts: number[][], h: number, rgb: [number, number, number]) {
+  let cx = 0, cz = 0;
+  pts.forEach((p) => { cx += p[0]; cz += p[1]; });
+  cx /= pts.length; cz /= pts.length;
+  let sxx = 0, szz = 0, sxz = 0;
+  pts.forEach((p) => { const x = p[0] - cx, z = p[1] - cz; sxx += x * x; szz += z * z; sxz += x * z; });
+  let ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+  const ext = (a: number) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    pts.forEach((p) => { const x = p[0] - cx, z = p[1] - cz; const u = x * c + z * s, v = -x * s + z * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
+    return { u0, u1, v0, v1 };
+  };
+  let e = ext(ang);
+  if (e.v1 - e.v0 > e.u1 - e.u0) { ang += Math.PI / 2; e = ext(ang); } // ridge along the long side
+  const c = Math.cos(ang), s = Math.sin(ang), ov = 0.35;
+  const a0 = e.u0 - ov, a1 = e.u1 + ov, b0 = e.v0 - ov, b1 = e.v1 + ov, bm = (e.v0 + e.v1) / 2;
+  const rh = Math.min(3.2, (e.v1 - e.v0) / 2 * 0.5 + 0.4);
+  const W = (a: number, b: number, y: number): V3 => [cx + a * c - b * s, y, cz + a * s + b * c];
+  const bdir: [number, number] = [-s, c];
+  const up = (o: number): V3 => [bdir[0] * o * 0.6, 1, bdir[1] * o * 0.6];
+  const z0: [number, number] = [0, 0];
+  buf.tri(W(a0, b0, h), W(a1, b0, h), W(a1, bm, h + rh), up(-1), z0, z0, z0, rgb);
+  buf.tri(W(a0, b0, h), W(a1, bm, h + rh), W(a0, bm, h + rh), up(-1), z0, z0, z0, rgb);
+  buf.tri(W(a0, b1, h), W(a1, b1, h), W(a1, bm, h + rh), up(1), z0, z0, z0, rgb);
+  buf.tri(W(a0, b1, h), W(a1, bm, h + rh), W(a0, bm, h + rh), up(1), z0, z0, z0, rgb);
+  const adir: [number, number] = [c, s];
+  const gr: [number, number, number] = [rgb[0] * 1.15, rgb[1] * 1.15, rgb[2] * 1.15];
+  buf.tri(W(a0, b0, h), W(a0, b1, h), W(a0, bm, h + rh), [-adir[0], 0, -adir[1]], z0, z0, z0, gr);
+  buf.tri(W(a1, b0, h), W(a1, b1, h), W(a1, bm, h + rh), [adir[0], 0, adir[1]], z0, z0, z0, gr);
+}
+
+
+function inPoly(x: number, z: number, p: number[][]) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  }
+  return c;
+}
+/** small roof box (AC unit, lift shaft) written straight into a triangle buffer */
+function roofBox(buf: Buf, cx: number, cz: number, w: number, d: number, y0: number, h: number, ry: number, rgb: [number, number, number]) {
+  const c = Math.cos(ry), s = Math.sin(ry), z2: [number, number] = [0, 0];
+  const P = (lx: number, y: number, lz: number): V3 => [cx + lx * c + lz * s, y, cz - lx * s + lz * c];
+  const x = w / 2, z = d / 2, y1 = y0 + h;
+  const faces: [V3, V3, V3, V3, V3][] = [
+    [P(-x, y0, -z), P(x, y0, -z), P(x, y1, -z), P(-x, y1, -z), [-s, 0, -c]],
+    [P(x, y0, z), P(-x, y0, z), P(-x, y1, z), P(x, y1, z), [s, 0, c]],
+    [P(-x, y0, z), P(-x, y0, -z), P(-x, y1, -z), P(-x, y1, z), [-c, 0, s]],
+    [P(x, y0, -z), P(x, y0, z), P(x, y1, z), P(x, y1, -z), [c, 0, -s]],
+    [P(-x, y1, -z), P(x, y1, -z), P(x, y1, z), P(-x, y1, z), [0, 1, 0]],
+  ];
+  for (const [a, b, d2, e, n] of faces) { buf.tri(a, b, d2, n, z2, z2, z2, rgb); buf.tri(a, d2, e, n, z2, z2, z2, rgb); }
+}
+
+const centroidOf = (f: number[]) => { let x = 0, z = 0; const n = f.length / 2; for (let j = 0; j < n; j++) { x += f[j * 2]; z += f[j * 2 + 1]; } return [x / n, z / n]; };
+/** OSM has no level count for this new-build; the photo shows 14 storeys */
+export const AVAN_VIEW_FLOORS = 14;
+/** Avan View new-build (Acharyan 37/22, photo ref) -> building index */
+export function findAvanView(data: AvanData) {
+  const T = ll(40.2218, 44.5658);
+  let best = -1, bd = 1e9;
+  data.b.forEach(([, lv, f], i) => {
+    const c = centroidOf(f);
+    const d = Math.hypot(c[0] - T[0], c[1] - T[1]) - Math.min(lv, 6);
+    if (d < bd && d < 45) { bd = d; best = i; }
+  });
+  return best;
+}
+/** hero building -> footprint index ('avanview' + the amenity buildings) */
+export function heroIndices(data: AvanData): Record<string, number> {
+  const out: Record<string, number> = {};
+  BUILDING_AMENITY.forEach((id, k) => { const i = data.b.findIndex((b) => b[3] === k); if (i >= 0) out[id] = i; });
+  const v = findAvanView(data);
+  if (v >= 0) out.avanview = v;
+  return out;
+}
+/** where a Blender model must stand: oriented-box centre, rotation, and the real size of the footprint */
+export function heroPlacement(data: AvanData, i: number) {
+  const [, lv, f] = data.b[i];
+  const n = f.length / 2;
+  let A = 0;
+  for (let k = 0; k < n; k++) { const j = (k + 1) % n; A += f[k * 2] * f[j * 2 + 1] - f[j * 2] * f[k * 2 + 1]; }
+  const sg = A > 0 ? 1 : -1;
+  let best = 0, bl = 0;
+  for (let k = 0; k < n; k++) { const j = (k + 1) % n; const l = Math.hypot(f[j * 2] - f[k * 2], f[j * 2 + 1] - f[k * 2 + 1]); if (l > bl) { bl = l; best = k; } }
+  const j = (best + 1) % n;
+  const nx = (sg * (f[j * 2 + 1] - f[best * 2 + 1])) / bl, nz = (-sg * (f[j * 2] - f[best * 2])) / bl; // outward normal of the long facade
+  const ry = Math.atan2(nx, nz); // model +Z (Blender -Y, the front) faces this facade, model +X runs along it
+  const ax = [nz, -nx];
+  const [cx, cz] = centroidOf(f);
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+  for (let k = 0; k < n; k++) {
+    const x = f[k * 2] - cx, z = f[k * 2 + 1] - cz;
+    const u = x * ax[0] + z * ax[1], v = x * nx + z * nz;
+    u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+  }
+  const um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
+  const floors = i === findAvanView(data) ? AVAN_VIEW_FLOORS : Math.max(1, lv);
+  return { x: cx + ax[0] * um + nx * vm, z: cz + ax[1] * um + nz * vm, ry, len: u1 - u0, depth: v1 - v0, h: floors * 3 };
+}
+
+export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
+  const balc = new Buf(), plain = new Buf(), roofs = new Buf(), glass = new Buf(), mosaic = new Buf(), modern = new Buf(), ribbon = new Buf();
+  const cent = data.b.map(([, , f]) => { let x = 0, z = 0; const n = f.length / 2; for (let j = 0; j < n; j++) { x += f[j * 2]; z += f[j * 2 + 1]; } return [x / n, z / n]; });
+  // photo references (lat/lon -> local metres, same projection as the python script)
+  const ACHARYAN_32 = ll(40.21816, 44.562196);
+  const avanView = findAvanView(data);
+  const achRow = new Set<number>();
+  data.b.forEach(([k, lv], i) => {
+    if (i !== avanView && k !== 1 && lv >= 3 && lv <= 5 && Math.hypot(cent[i][0] - ACHARYAN_32[0], cent[i][1] - ACHARYAN_32[1]) < 160) achRow.add(i);
+  });
+  // modern glass: the shopping centre and the sports complex + two other new high-rises
+  const glassSet = new Set<number>();
+  let gcount = 0;
+  data.b.forEach(([k, lv, , am], i) => {
+    if (am === 0) glassSet.add(i);
+    else if (k === 2 && lv >= 10 && gcount < 2 && i !== avanView && !achRow.has(i) && hash(i, 3) < 0.5) { glassSet.add(i); gcount++; }
+  });
+  const quad = (buf: Buf, p: number[], q: number[], y0: number, y1: number, nx: number, nz: number, ua: number, ub: number, rgb: [number, number, number]) => {
+    const p0: V3 = [p[0], y0, p[1]], q0: V3 = [q[0], y0, q[1]], q1: V3 = [q[0], y1, q[1]], p1: V3 = [p[0], y1, p[1]];
+    const v0 = y0 / 6.0, v1 = y1 / 6.0;
+    buf.tri(p0, q0, q1, [nx, 0, nz], [ua, v0], [ub, v0], [ub, v1], rgb);
+    buf.tri(p0, q1, p1, [nx, 0, nz], [ua, v0], [ub, v1], [ua, v1], rgb);
+  };
+  data.b.forEach(([k, lv, flat, am], i) => {
+    if (hide.has(i)) return; // replaced by a Blender hero model
+    const pts: number[][] = [];
+    for (let j = 0; j < flat.length; j += 2) pts.push([flat[j], flat[j + 1]]);
+    const n = pts.length;
+    const A = area(pts);
+    const amId = am >= 0 ? BUILDING_AMENITY[am] : undefined;
+    const isGlass = glassSet.has(i);
+    const isView = i === avanView, isAch = achRow.has(i);
+    const h = (isView ? AVAN_VIEW_FLOORS : Math.max(1, lv)) * 3.0 + (isGlass ? 2 : 0.2);
+    const r0 = hash(i, 1);
+    const tint = 0.94 + hash(i, 2) * 0.12;
+    const col = rgbOf(am === 4 ? '#ecebe6' : isGlass ? '#6f8aa0' : isAch ? pick(BROWN_TUFF, r0) : wallColor(k, r0, amId), tint);
+    const isGym = am === 4;
+    const wbuf = isGym ? ribbon : isGlass ? glass : isView ? modern : k === 2 ? balc : plain;
+    let acc = 0;
+    const sgn = A > 0 ? 1 : -1;
+    for (let j = 0; j < n; j++) {
+      const p = pts[j], q = pts[(j + 1) % n];
+      const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+      if (L < 0.05) continue;
+      const nx = (sgn * dz) / L, nz = (-sgn * dx) / L;
+      const u0 = acc / 6.8, u1 = (acc + L) / 6.8;
+      acc += L;
+      if (isView) {
+        // Avan View: warm orange tuff in the middle third, white travertine wings with dark glazed balcony strips
+        const m0 = [p[0] + dx / 3, p[1] + dz / 3], m1 = [p[0] + (2 * dx) / 3, p[1] + (2 * dz) / 3];
+        const du = (u1 - u0) / 3, white = rgbOf('#f1eee6'), orange = rgbOf('#dc8a4c');
+        quad(modern, p, m0, 0, h, nx, nz, u0, u0 + du, white);
+        quad(L > 12 ? plain : modern, m0, m1, 0, h, nx, nz, u0 + du, u0 + 2 * du, L > 12 ? orange : white);
+        quad(modern, m1, q, 0, h, nx, nz, u0 + 2 * du, u1, white);
+      } else if (isAch) {
+        // Acharyan 32 row: dark red-brown tuff, turquoise glazed shop fronts along the ground floor
+        quad(glass, p, q, 0, 3.4, nx, nz, u0, u1, rgbOf('#2f8f9a'));
+        quad(plain, p, q, 3.4, h, nx, nz, u0, u1, col);
+      } else if (k === 2 && !isGlass && L < 16 && lv >= 6) {
+        // panel blocks: gable end walls carry the red-brown tuff mosaic inserts
+        quad(mosaic, p, q, 0, h, nx, nz, u0, u1, col);
+      } else {
+        quad(wbuf, p, q, 0, h, nx, nz, u0, u1, col);
+      }
+    }
+    const gable = !isGlass && (k === 1 || (k === 5 && lv <= 2)) && n <= 10 && Math.abs(A) < 450;
+    if (gable) {
+      gableRoof(roofs, pts, h, rgbOf(pick(ROOF_GABLE, hash(i, 4))));
+      return;
+    }
+    const contour = pts.map((p) => new THREE.Vector2(p[0], p[1]));
+    let faces: number[][] = [];
+    try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch { faces = []; }
+    const rc = rgbOf(isGlass ? '#5d6b78' : pick(ROOF_FLAT, hash(i, 5)));
+    const z2: [number, number] = [0, 0];
+    for (const f of faces) {
+      const a = pts[f[0]], b = pts[f[1]], c = pts[f[2]];
+      roofs.tri([a[0], h, a[1]], [b[0], h, b[1]], [c[0], h, c[1]], [0, 1, 0], z2, z2, z2, rc);
+    }
+    // parapet: a low rim around the roof edge so buildings never read as flat boxes from above
+    const pc = rgbOf(isGlass ? '#8d97a0' : '#e4ddcf');
+    const ph = 0.6, pw = 0.28;
+    for (let j = 0; j < n; j++) {
+      const p = pts[j], q = pts[(j + 1) % n];
+      const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+      if (L < 0.3) continue;
+      const nx = (sgn * dz) / L, nz = (-sgn * dx) / L;
+      const p0: V3 = [p[0], h, p[1]], q0: V3 = [q[0], h, q[1]], p1: V3 = [p[0], h + ph, p[1]], q1: V3 = [q[0], h + ph, q[1]];
+      const ip: V3 = [p[0] - nx * pw, h + ph, p[1] - nz * pw], iq: V3 = [q[0] - nx * pw, h + ph, q[1] - nz * pw];
+      const ib: V3 = [p[0] - nx * pw, h, p[1] - nz * pw], iqb: V3 = [q[0] - nx * pw, h, q[1] - nz * pw];
+      roofs.tri(p0, q0, q1, [nx, 0, nz], z2, z2, z2, pc); roofs.tri(p0, q1, p1, [nx, 0, nz], z2, z2, z2, pc);
+      roofs.tri(p1, q1, iq, [0, 1, 0], z2, z2, z2, pc); roofs.tri(p1, iq, ip, [0, 1, 0], z2, z2, z2, pc);
+      roofs.tri(ib, iqb, iq, [-nx, 0, -nz], z2, z2, z2, pc); roofs.tri(ib, iq, ip, [-nx, 0, -nz], z2, z2, z2, pc);
+    }
+    // roof equipment: lift shaft + AC units (only where the point really lies inside the footprint)
+    if (Math.abs(A) > 120 && !isGlass) {
+      let cx = 0, cz = 0;
+      pts.forEach((p) => { cx += p[0]; cz += p[1]; });
+      cx /= n; cz /= n;
+      if (inPoly(cx, cz, pts)) {
+        if (lv >= 5) roofBox(roofs, cx, cz, 3.2, 3.0, h, 2.6, hash(i, 6) * 3, rgbOf('#c9c3b6'));
+        for (let a = 0; a < 3; a++) {
+          const ax = cx + (a - 1) * 4.2 + 0.5, az = cz + 4.2 + hash(i, 20 + a) * 1.5;
+          if (inPoly(ax, az, pts)) roofBox(roofs, ax, az, 1.3, 0.9, h, 0.8, 0, rgbOf('#d8d8d4'));
+        }
+      }
+    }
+  });
+  return { balc: balc.geometry(), plain: plain.geometry(), roofs: roofs.geometry(), glass: glass.geometry(), mosaic: mosaic.geometry(), modern: modern.geometry(), ribbon: ribbon.geometry() };
+}
+
+// ───────────────────────── roads ─────────────────────────
+function ribbon(buf: Buf, flat: number[], width: number, y: number, tile: number) {
+  const n = flat.length / 2;
+  if (n < 2) return;
+  const nor: [number, number][] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dx = flat[i * 2 + 2] - flat[i * 2], dz = flat[i * 2 + 3] - flat[i * 2 + 1], L = Math.hypot(dx, dz) || 1;
+    nor.push([-dz / L, dx / L]);
+  }
+  const Lp: V3[] = [], Rp: V3[] = [];
+  for (let i = 0; i < n; i++) {
+    let mx: number, mz: number, sc = 1;
+    if (i === 0) [mx, mz] = nor[0];
+    else if (i === n - 1) [mx, mz] = nor[n - 2];
+    else {
+      mx = nor[i - 1][0] + nor[i][0]; mz = nor[i - 1][1] + nor[i][1];
+      const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l;
+      sc = Math.min(2, 1 / Math.max(0.5, mx * nor[i][0] + mz * nor[i][1]));
+    }
+    const o = (width / 2) * sc, x = flat[i * 2], z = flat[i * 2 + 1];
+    Lp.push([x + mx * o, y, z + mz * o]); Rp.push([x - mx * o, y, z - mz * o]);
+  }
+  const uvp = (v: V3): [number, number] => [v[0] / tile, v[2] / tile];
+  for (let i = 0; i < n - 1; i++) {
+    buf.tri(Lp[i], Rp[i], Rp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Rp[i]), uvp(Rp[i + 1]));
+    buf.tri(Lp[i], Rp[i + 1], Lp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Rp[i + 1]), uvp(Lp[i + 1]));
+  }
+}
+
+export function buildRoads(data: AvanData) {
+  const asphalt = new Buf(), walk = new Buf(), marks = new Buf(), foot = new Buf();
+  for (const [c, w, flat] of data.r) {
+    if (c <= 4) ribbon(walk, flat, w + 4.4, 0.035, 2.2);
+    if (c <= 5) ribbon(asphalt, flat, w, 0.06 + (6 - c) * 0.004, 5);
+    else ribbon(foot, flat, 2.4, 0.05, 2.2);
+    if (c <= 2) ribbon(marks, flat, 0.18, 0.108, 4);
+  }
+  return { asphalt: asphalt.geometry(), walk: walk.geometry(), marks: marks.geometry(), foot: foot.geometry() };
+}
+
+/** big ground quad with world-planar UVs */
+export function buildGround(size: number, tile: number) {
+  const g = new THREE.BufferGeometry();
+  const h = size / 2;
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-h, 0, -h, h, 0, h, h, 0, -h, -h, 0, -h, -h, 0, h, h, 0, h], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([-h / tile, -h / tile, h / tile, h / tile, h / tile, -h / tile, -h / tile, -h / tile, -h / tile, h / tile, h / tile, h / tile], 2));
+  return g;
+}
+
+// ───────────────────────── facade textures (window + optional open balcony) ─────────────────────────
+export function makeFacadeTexture(balcony: boolean): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } {
+  const N = 256, C = 128;
+  const cv = document.createElement('canvas'), ev = document.createElement('canvas');
+  cv.width = cv.height = ev.width = ev.height = N;
+  const g = cv.getContext('2d')!, e = ev.getContext('2d')!;
+  // tuff / panel wall: pale base (vertex colours tint it) + masonry courses + grain
+  g.fillStyle = '#f4f0e7'; g.fillRect(0, 0, N, N);
+  for (let y = 0; y < N; y += 16) { g.fillStyle = 'rgba(110,90,70,0.10)'; g.fillRect(0, y, N, 1.5); }
+  for (let y = 0; y < N; y += 16) for (let x = (y / 16) % 2 ? 0 : 32; x < N; x += 64) { g.fillStyle = 'rgba(110,90,70,0.07)'; g.fillRect(x, y, 1.2, 16); }
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '120,95,70' : '255,250,240'},${Math.random() * 0.07})`; g.fillRect(Math.random() * N, Math.random() * N, 2, 2); }
+  e.fillStyle = '#000'; e.fillRect(0, 0, N, N);
+  const states = [1, 0, 2, 0]; // 1 = warm lit, 0 = dark reflective, 2 = curtained
+  states.forEach((st, k) => {
+    const ox = (k % 2) * C, oy = Math.floor(k / 2) * C;
+    g.fillStyle = '#d6cfc2'; g.fillRect(ox, oy + C - 7, C, 7); // storey slab / cornice
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(ox, oy + C - 8, C, 1.5);
+    const wx = ox + (balcony ? 14 : 30), wy = oy + 22, ww = balcony ? 52 : 68, wh = 66;
+    g.fillStyle = '#eee9de'; g.fillRect(wx - 4, wy - 4, ww + 8, wh + 8); // frame
+    const gr = g.createLinearGradient(wx, wy, wx + ww, wy + wh);
+    if (st === 1) { gr.addColorStop(0, '#ffe2ae'); gr.addColorStop(1, '#f3b867'); }
+    else if (st === 2) { gr.addColorStop(0, '#d8c9a8'); gr.addColorStop(1, '#a89774'); }
+    else { gr.addColorStop(0, '#9dbbd2'); gr.addColorStop(0.45, '#4b657e'); gr.addColorStop(1, '#25354a'); }
+    g.fillStyle = gr; g.fillRect(wx, wy, ww, wh);
+    if (st === 0) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww * 0.5, wy); g.lineTo(wx + ww * 0.75, wy); g.lineTo(wx + ww * 0.25, wy + wh); g.fill(); }
+    if (st === 2) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(wx, wy, ww, wh * 0.45); }
+    g.fillStyle = '#eee9de'; g.fillRect(wx + ww / 2 - 1.5, wy, 3, wh); g.fillRect(wx, wy + wh * 0.35, ww, 2.5); // mullions
+    g.fillStyle = '#c7bfb0'; g.fillRect(wx - 6, wy + wh + 4, ww + 12, 5); // sill
+    if (st === 1 || st === 2) { e.fillStyle = st === 1 ? '#ffb45a' : '#b9833d'; e.fillRect(wx, wy, ww, wh); }
+    if (balcony) { // open balcony with deep shadow, slab and railing
+      const bx = ox + 78, bw = 44;
+      g.fillStyle = '#2d3640'; g.fillRect(bx, oy + 20, bw, 66);
+      g.fillStyle = st === 1 ? '#6b5b40' : '#3b4650'; g.fillRect(bx + 6, oy + 28, bw - 12, 52);
+      g.fillStyle = '#ece6da'; g.fillRect(bx - 3, oy + 86, bw + 6, 7); // slab
+      g.fillStyle = 'rgba(40,40,40,0.35)'; g.fillRect(bx - 3, oy + 93, bw + 6, 3);
+      g.fillStyle = '#8a9298';
+      for (let x = bx; x <= bx + bw - 2; x += 5) g.fillRect(x, oy + 58, 1.8, 28);
+      g.fillRect(bx - 2, oy + 56, bw + 4, 3);
+      g.fillRect(bx - 2, oy + 72, bw + 4, 1.5);
+      if (st === 1) { e.fillStyle = '#5a3a14'; e.fillRect(bx + 6, oy + 28, bw - 12, 30); }
+    }
+  });
+  const mk = (c: HTMLCanvasElement, srgb: boolean) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  return { map: mk(cv, true), emissive: mk(ev, true) };
+}
+
+
+const canvasTex = (cv: HTMLCanvasElement, repeat = true) => {
+  const t = new THREE.CanvasTexture(cv);
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+};
+/** panel-block gable wall: red-brown tuff square mosaic on light concrete (photo ref: Avan-Arinj 9-storey blocks) */
+export function makeMosaicTexture(): THREE.CanvasTexture {
+  const N = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#efe8dc'; g.fillRect(0, 0, N, N);
+  const cols = ['#b07a64', '#a86e58', '#c08a70', '#9c6450', '#b98670', '#d0a088'];
+  for (let y = 2; y < N; y += 16) for (let x = 2; x < N; x += 16) {
+    g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; g.fillRect(x, y, 13, 13);
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x, y, 13, 3);
+  }
+  for (const oy of [0, 128]) { g.fillStyle = '#d9d2c4'; g.fillRect(0, oy + 121, N, 7); }
+  // one small stair-well window per storey
+  for (const oy of [0, 128]) { g.fillStyle = '#e9e3d6'; g.fillRect(110, oy + 34, 36, 46); g.fillStyle = '#41566b'; g.fillRect(114, oy + 38, 28, 38); }
+  return canvasTex(cv);
+}
+/** new-build facade: white travertine panels, window grid and dark vertical glazed balcony strips (photo ref: Avan View) */
+export function makeModernTexture(): THREE.CanvasTexture {
+  const N = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, N, N);
+  for (let y = 0; y < N; y += 32) { g.fillStyle = 'rgba(120,110,95,0.10)'; g.fillRect(0, y, N, 1.2); }
+  for (let x = 0; x < N; x += 64) { g.fillStyle = 'rgba(120,110,95,0.08)'; g.fillRect(x, 0, 1.2, N); }
+  for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(160,140,110,${Math.random() * 0.06})`; g.fillRect(Math.random() * N, Math.random() * N, 3, 1); }
+  // continuous dark glass balcony strip on the right bay
+  const sg = g.createLinearGradient(150, 0, 230, 0);
+  sg.addColorStop(0, '#2a3440'); sg.addColorStop(0.5, '#4f6476'); sg.addColorStop(1, '#232c36');
+  g.fillStyle = sg; g.fillRect(152, 0, 76, N);
+  for (const oy of [0, 128]) {
+    g.fillStyle = '#c9ccd0'; g.fillRect(152, oy + 84, 76, 3); // glass rail top
+    g.fillStyle = 'rgba(200,220,235,0.25)'; g.fillRect(152, oy + 87, 76, 36);
+    g.fillStyle = '#e4e0d8'; g.fillRect(148, oy + 122, 84, 6); // slab edge
+    const gr = g.createLinearGradient(30, oy + 24, 100, oy + 96);
+    gr.addColorStop(0, '#a9c3d6'); gr.addColorStop(0.5, '#4c6278'); gr.addColorStop(1, '#2a394a');
+    g.fillStyle = '#d9d6cf'; g.fillRect(28, oy + 22, 76, 78);
+    g.fillStyle = gr; g.fillRect(32, oy + 26, 68, 70);
+    g.fillStyle = '#d9d6cf'; g.fillRect(64, oy + 26, 3, 70);
+  }
+  return canvasTex(cv);
+}
+/** Gold's Gym (photo ref): light panel bands with long dark window ribbons on both floors */
+export function makeRibbonTexture(): THREE.CanvasTexture {
+  const N = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#efeeea'; g.fillRect(0, 0, N, N);
+  for (let x = 0; x < N; x += 64) { g.fillStyle = 'rgba(90,90,90,0.12)'; g.fillRect(x, 0, 1.5, N); }
+  for (const oy of [0, 128]) {
+    const gr = g.createLinearGradient(0, oy + 30, 0, oy + 100);
+    gr.addColorStop(0, '#6f8597'); gr.addColorStop(0.5, '#33414f'); gr.addColorStop(1, '#222b35');
+    g.fillStyle = gr; g.fillRect(0, oy + 34, N, 64);
+    g.fillStyle = '#d8d8d4';
+    for (let x = 0; x < N; x += 32) g.fillRect(x, oy + 34, 3, 64);
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, oy + 36, N, 6);
+  }
+  return canvasTex(cv);
+}
+export function makeBasketballTexture(): THREE.CanvasTexture {
+  const W = 448, H = 240, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#c9772e'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e8a23a'; g.fillRect(14, 14, W - 28, H - 28);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 3;
+  g.strokeRect(14, 14, W - 28, H - 28);
+  g.beginPath(); g.moveTo(W / 2, 14); g.lineTo(W / 2, H - 14); g.stroke();
+  g.beginPath(); g.arc(W / 2, H / 2, 28, 0, Math.PI * 2); g.stroke();
+  for (const sx of [0, 1]) {
+    const x0 = sx ? W - 14 : 14, d = sx ? -1 : 1;
+    g.fillStyle = '#c7642c'; g.fillRect(sx ? x0 - 90 : x0, H / 2 - 38, 90, 76);
+    g.strokeRect(sx ? x0 - 90 : x0, H / 2 - 38, 90, 76);
+    g.beginPath(); g.arc(x0 + d * 24, H / 2, 100, -Math.PI / 2, Math.PI / 2, sx === 1); g.stroke();
+  }
+  return canvasTex(cv, false);
+}
+export function makeTennisTexture(): THREE.CanvasTexture {
+  const W = 448, H = 240, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#a4553e'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#3f8f5a'; g.fillRect(40, 30, W - 80, H - 60);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 3;
+  g.strokeRect(40, 30, W - 80, H - 60);
+  g.strokeRect(40, 52, W - 80, H - 104);
+  g.beginPath(); g.moveTo(W / 2 - 90, 52); g.lineTo(W / 2 - 90, H - 52); g.moveTo(W / 2 + 90, 52); g.lineTo(W / 2 + 90, H - 52);
+  g.moveTo(W / 2 - 90, H / 2); g.lineTo(W / 2 + 90, H / 2); g.stroke();
+  return canvasTex(cv, false);
+}
+
+/** football pitch texture: mown stripes, white markings, running track border */
+export function makePitchTexture(): THREE.CanvasTexture {
+  const W = 576, H = 896, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#b5523a'; g.fillRect(0, 0, W, H); // running track
+  for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(80,20,10,${Math.random() * 0.15})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+  g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 3;
+  for (let i = 1; i < 4; i++) g.strokeRect(i * 16, i * 16, W - i * 32, H - i * 32);
+  const m = 72, fx = m, fy = m, fw = W - 2 * m, fh = H - 2 * m;
+  for (let i = 0; i < 12; i++) {
+    const gr = g.createLinearGradient(fx, 0, fx + fw, 0);
+    gr.addColorStop(0, i % 2 ? '#3d8b47' : '#49a056'); gr.addColorStop(0.5, i % 2 ? '#43944d' : '#52aa5e'); gr.addColorStop(1, i % 2 ? '#3d8b47' : '#49a056');
+    g.fillStyle = gr; g.fillRect(fx, fy + (fh / 12) * i, fw, fh / 12 + 1);
+  }
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '20,60,20' : '200,240,180'},${Math.random() * 0.1})`; g.fillRect(fx + Math.random() * fw, fy + Math.random() * fh, 2, 2); }
+  g.strokeStyle = '#f6f6f0'; g.lineWidth = 5;
+  g.strokeRect(fx, fy, fw, fh);
+  g.beginPath(); g.moveTo(fx, fy + fh / 2); g.lineTo(fx + fw, fy + fh / 2); g.stroke();
+  g.beginPath(); g.arc(W / 2, H / 2, 60, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#f6f6f0';
+  g.beginPath(); g.arc(W / 2, H / 2, 5, 0, Math.PI * 2); g.fill();
+  for (const top of [true, false]) {
+    const y0 = top ? fy : fy + fh, d = top ? 1 : -1;
+    g.strokeRect(W / 2 - 110, top ? y0 : y0 - 120, 220, 120);            // penalty area
+    g.strokeRect(W / 2 - 50, top ? y0 : y0 - 44, 100, 44);               // goal area
+    g.beginPath(); g.arc(W / 2, y0 + d * 84, 5, 0, Math.PI * 2); g.fill(); // penalty spot
+    g.beginPath(); g.arc(W / 2, y0 + d * 84, 60, top ? 0.3 * Math.PI : 1.3 * Math.PI, top ? 0.7 * Math.PI : 1.7 * Math.PI); g.stroke();
+    for (const x of [fx, fx + fw]) { g.beginPath(); g.arc(x, y0, 12, 0, Math.PI * 2); g.stroke(); } // corner arcs
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+// ───────────────────────── park, playground, courtyard pitches, gazebos ─────────────────────────
+export function buildExtras(data: AvanData) {
+  const B = new CityBuilder();
+  let seed = 4242;
+  const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const trees: number[][] = [];
+  const lamps: number[][] = [];
+
+  // ── courtyard park (photo ref): round fountain plaza, paved promenades, basketball + tennis courts, dense trees
+  const [px, pz, pw, pd] = data.park;
+  const courts: { x: number; z: number; ry: number; kind: 'basket' | 'tennis' }[] = [];
+  B.frame(px, pz, 0);
+  B.box('grass', pw, 0.1, pd, 0, 0, 0);
+  B.box('pavers', pw, 0.13, 3.2, 0, 0, 0);
+  B.box('pavers', 3.2, 0.13, pd, 0, 0, 0);
+  B.box('pavers', pw - 4, 0.12, 2.4, 0, 0, pd / 2 - 2);
+  B.box('pavers', pw - 4, 0.12, 2.4, 0, 0, -pd / 2 + 2);
+  B.cyl('pavers', 9.5, 9.5, 0.14, 40, 0, 0, 0);
+  B.cyl('concrete', 5.6, 5.8, 0.55, 40, 0, 0.14, 0, '#e8e4dc');
+  B.cyl('water', 5.1, 5.1, 0.05, 40, 0, 0.66, 0);
+  B.cyl('concrete', 1.3, 1.8, 1.0, 20, 0, 0.66, 0, '#dcd7cd');
+  B.cyl('concrete', 2.1, 0.45, 0.45, 20, 0, 1.66, 0, '#e8e4dc');
+  B.cyl('water', 0.22, 0.35, 1.4, 8, 0, 2.1, 0);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * 2 * Math.PI + Math.PI / 8;
+    bench(B, Math.cos(a) * 7.9, Math.sin(a) * 7.9, -a + Math.PI / 2);
+  }
+  const big = pw >= 60 && pd >= 44;
+  const cx = pw / 2 - 16, cz = pd / 2 - 9.5;
+  if (big) {
+    courts.push({ x: px - cx, z: pz - cz, ry: 0, kind: 'basket' }, { x: px + cx, z: pz + cz, ry: 0, kind: 'tennis' });
+    for (const s of [-1, 1]) { // basketball hoops
+      const hx = -cx + s * 13.2, hz = -cz;
+      B.cyl('metal', 0.08, 0.08, 3.05, 8, hx + s * 0.9, 0, hz, '#3a3d42');
+      B.box('colored', 0.06, 1.05, 1.8, hx, 2.75, hz, '#f4f4f4');
+      B.add('colored', new THREE.TorusGeometry(0.23, 0.02, 6, 16).rotateX(Math.PI / 2).translate(hx - s * 0.3, 3.05, hz), '#e8541e');
+    }
+    for (const s of [-1, 1]) B.cyl('metal', 0.05, 0.05, 1.07, 8, cx, 0, cz + s * 6.4, '#2c2f35'); // tennis net
+    B.box('colored', 0.04, 0.9, 12.8, cx, 0.12, cz, '#f2f2f2');
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) if (!big || sx === -sz) flowerbed(B, sx * (pw / 2 - 7), sz * (pd / 2 - 6), 8, 2.2, r);
+  for (const sx of [-1, 1]) { lamps.push([px + sx * 14, pz + 2.6, Math.PI]); lamps.push([px + sx * 14, pz - 2.6, 0]); }
+  for (const sz of [-1, 1]) { lamps.push([px + 2.6, pz + sz * 12, -Math.PI / 2]); lamps.push([px - 2.6, pz + sz * 12, Math.PI / 2]); }
+  const inCourt = (x: number, z: number) => courts.some((c) => Math.abs(px + x - c.x) < 16 && Math.abs(pz + z - c.z) < 9.5);
+  for (let i = 0; i < 170; i++) {
+    const x = (r() - 0.5) * (pw - 4), z = (r() - 0.5) * (pd - 4);
+    if (Math.abs(x) < 3.6 || Math.abs(z) < 3.6 || Math.hypot(x, z) < 11.5 || Math.abs(Math.abs(z) - (pd / 2 - 2)) < 2.2 || inCourt(x, z)) continue;
+    trees.push([px + x, pz + z, 0.95 + r() * 0.45, Math.floor(r() * 3)]);
+  }
+
+  // ── playground: rounded rubber surface, swings, wavy slide, carousel, sandbox, fence
+  const [gx, gz] = data.play;
+  B.frame(gx, gz, 0);
+  B.add('colored', flat(rrShape(27, 19, 4), 0.1, 0.03), '#c4593e');
+  swingSet(B, -6, -5);
+  waveSlide(B, 2, -4);
+  carousel(B, 8, 3);
+  // colourful rubber patches under the equipment + extra play pieces
+  for (const [x, z, r, c] of [[-6, -5, 4.2, '#3f8fd0'], [2, -4, 3.0, '#6cbf5a'], [8, 3, 2.4, '#f5c451'], [-10, 4, 2.0, '#9b6fd0'], [3, 4.5, 2.2, '#3fb8a8']] as [number, number, number, string][])
+    B.add('colored', new THREE.CylinderGeometry(r, r, 0.02, 28).translate(x, 0.14, z), c);
+  springRider(B, -11, 2.8, '#f2a93b'); springRider(B, -9, 5.2, '#e8541e');
+  seesaw(B, 3, 4.5);
+  climbPyramid(B, 10.5, -4.5);
+  B.add('colored', flat(rrShape(6, 4, 1.4), 0.25, 0.05).translate(-6, 0.1, 3.5), '#e6cf9a');
+  bench(B, -2, 7.8, 0); bench(B, 2, 7.8, 0);
+  for (const s of [-1, 1]) for (let x = -13; x <= 13; x += 2.6) {
+    B.cyl('metal', 0.03, 0.03, 1.05, 6, x, 0, s * 9.4);
+    B.cyl('metal', 0.03, 0.03, 1.05, 6, s * 13.6, 0, x * 0.69);
+  }
+  B.add('metal', new THREE.CylinderGeometry(0.025, 0.025, 27.2, 6).rotateZ(Math.PI / 2).translate(0, 1.0, -9.4));
+  B.add('metal', new THREE.CylinderGeometry(0.025, 0.025, 27.2, 6).rotateZ(Math.PI / 2).translate(0, 1.0, 9.4));
+  trees.push([gx - 16, gz - 6, 1.1, 0], [gx + 16, gz + 6, 1.1, 1]);
+
+  // ── courtyard football pitches
+  data.pitch.forEach(([x, z, ry]) => {
+    B.frame(x, z, ry);
+    for (const sg of [-1, 1]) goal(B, 0, sg * 12.2, sg);
+    pitchSurround(B);
+  });
+  // ── gazebos
+  data.gazebo.forEach(([x, z, ry]) => { B.frame(x, z, ry); roundGazebo(B, 0, 0); });
+  return { meshes: B.build(), trees, lamps, courts };
+}

@@ -1,0 +1,31 @@
+[    0.0s] mode=full project=/run/media/sur2004/big/Noyer-Lin
+[    0.0s] layout ...
+[    0.1s] layout done: 20 objects, 600 trees, 106 lamps
+[    0.7s] library buildings placed: 15 towers, 6 unique bakes
+[    0.8s] real tree library loaded
+[    0.8s] scene built
+[    0.8s] baking 20 objects, samples=32
+[    1.5s] bevels applied
+[   58.3s] baked Streets_Outer 1024px in 57s
+[  256.6s] baked Streets_Core 2048px in 198s
+[  537.1s] baked Ground_Core 2048px in 280s
+[  581.4s] baked Ground_Outer 1024px in 44s
+[  649.6s] baked Pool 1024px in 68s
+[  737.8s] baked Square_Mesh 1024px in 88s
+[  777.9s] baked Playground_Mesh 1024px in 40s
+[  883.1s] baked Daycare_Mesh 1024px in 105s
+[  968.2s] baked ElementarySchool_Mesh 1024px in 85s
+[ 1052.1s] baked Hospital_Mesh 1024px in 84s
+[ 1188.6s] baked CommunityCenter_Mesh 2048px in 136s
+[ 1276.0s] baked ShoppingCenter_Mesh 1024px in 87s
+[ 1300.6s] baked Park 1024px in 24s
+[ 1399.1s] baked Neighborhood 2048px in 98s
+[ 1469.8s] baked Tower_01 2048px in 70s
+[ 1587.9s] baked Tower_03 2048px in 118s
+[ 1659.5s] baked Tower_04 2048px in 71s
+[ 1728.2s] baked Tower_05 2048px in 68s
+[ 1798.5s] baked Tower_09 2048px in 70s
+[ 1926.5s] baked Tower_12 2048px in 127s
+[ 1926.6s] bake done
+[ 1944.2s] exported /run/media/sur2004/big/Noyer-Lin/public/models/noerling/noerling_masterplan.glb (9.1 MB)
+[ 1944.2s] DONE

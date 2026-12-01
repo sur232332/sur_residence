@@ -1,0 +1,266 @@
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
+import { CarSpec, samplePath } from './StreetProps';
+
+/**
+ * Hybrid map: procedural OSM base + Draco-compressed Blender hero models from public/models/.
+ * A model is used only if its file really exists; otherwise the procedural version stays (never crashes).
+ */
+export const DRACO_PATH = '/draco/';
+export const HERO_FILES = {
+  shopping: '/models/yerevan_city.glb',
+  avanview: '/models/avan_view.glb',
+  hospital: '/models/polyclinic.glb',
+  school: '/models/school.glb',
+  daycare: '/models/daycare.glb',
+  sports: '/models/golds_gym.glb',
+} as const;
+export const PROP_FILES = { car: '/models/car.glb', tree: '/models/tree.glb', residential: '/models/residential_tuff.glb' } as const;
+export type HeroKey = keyof typeof HERO_FILES;
+
+/** HEAD-check every model once. Vite/SPA hosts answer missing files with index.html, so html = missing. */
+async function exists(url: string) {
+  try {
+    const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+    const ct = r.headers.get('content-type') ?? '';
+    return r.ok && !ct.includes('text/html');
+  } catch {
+    return false;
+  }
+}
+export function useModelAvailability(): Set<string> | null {
+  const [found, setFound] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    const all: string[] = [...Object.values(HERO_FILES), ...Object.values(PROP_FILES)];
+    Promise.all(all.map(async (u): Promise<string | null> => ((await exists(u)) ? u : null))).then((r) => {
+      if (!live) return;
+      const set = new Set(r.filter((u): u is string => !!u));
+      if (set.size) console.info('[Avan] Blender models found:', [...set].join(', '));
+      setFound(set);
+    });
+    return () => { live = false; };
+  }, []);
+  return found;
+}
+
+/** shadows on, env reflections tuned to the UE5-style lighting */
+function prepare(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    mats.forEach((mat) => {
+      const s = mat as THREE.MeshStandardMaterial;
+      if (s.isMeshStandardMaterial) { s.envMapIntensity = s.metalness > 0.5 ? 1.6 : 1.1; s.needsUpdate = true; }
+      // Blender glass uses Transmission 0.8; real transmission costs an extra full render pass in three.js
+      // -> same look as a cheap reflective see-through glass (keeps 60 FPS)
+      const ph = mat as THREE.MeshPhysicalMaterial;
+      if (ph.isMeshPhysicalMaterial && ph.transmission > 0) {
+        const t = ph.transmission;
+        ph.transmission = 0; ph.transparent = true; ph.opacity = 1 - t * 0.6; ph.depthWrite = false;
+        ph.roughness = Math.min(ph.roughness, 0.08); ph.metalness = Math.max(ph.metalness, 0.35); ph.envMapIntensity = 1.8;
+        m.castShadow = false;
+      }
+    });
+  });
+}
+
+class Boundary extends React.Component<{ fallback: React.ReactNode; children: React.ReactNode; name: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { console.warn(`[Avan] ${this.props.name} failed to load, keeping the procedural version`, e); }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+export interface FitBox { len: number; depth: number; h?: number }
+interface GLBProps { url: string; position: [number, number, number]; rotationY?: number; fit?: FitBox; onClick?: () => void }
+
+/** matrix that moves a model's bounding box onto the OSM footprint: base on the ground, centred, X = len, Z = depth, Y = h */
+export function fitMatrix(root: THREE.Object3D, fit?: FitBox) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  if (!fit || size.x < 1e-3 || size.z < 1e-3) return new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z);
+  const sx = fit.len / size.x, sz = fit.depth / size.z;
+  const sy = fit.h ? fit.h / Math.max(size.y, 1e-3) : (sx + sz) / 2;
+  return new THREE.Matrix4().makeScale(sx, sy, sz).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+}
+
+const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, onClick }) => {
+  const { scene } = useGLTF(url, DRACO_PATH);
+  const obj = useMemo(() => {
+    const c = scene.clone(true);
+    prepare(c);
+    const holder = new THREE.Group();
+    holder.add(c);
+    const M = fitMatrix(c, fit);
+    c.applyMatrix4(M);
+    return holder;
+  }, [scene, fit]);
+  return (
+    <group position={position} rotation-y={rotationY}>
+      <primitive
+        object={obj}
+        onClick={(e: any) => { if (!onClick || e.delta > 4) return; e.stopPropagation(); onClick(); }}
+      />
+    </group>
+  );
+};
+/** Reusable safe .glb loader: Draco, shadows, env tuning, error-boundary fallback */
+export const CustomGLBModel: React.FC<GLBProps & { fallback?: React.ReactNode }> = ({ fallback = null, ...p }) => (
+  <Boundary fallback={fallback} name={p.url}>
+    <Suspense fallback={fallback}>
+      <GLBInner {...p} />
+    </Suspense>
+  </Boundary>
+);
+
+/** flatten a glb into (geometry, material, matrix relative to the root) parts for InstancedMesh */
+function partsOf(root: THREE.Object3D) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const parts: { geo: THREE.BufferGeometry; mat: THREE.Material; rel: THREE.Matrix4 }[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    if (mats.length !== 1) return;
+    const mat = mats[0] as THREE.MeshStandardMaterial;
+    if (mat.isMeshStandardMaterial) mat.envMapIntensity = mat.metalness > 0.5 ? 1.6 : 1.1;
+    parts.push({ geo: m.geometry, mat, rel: new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld) });
+  });
+  return parts;
+}
+
+/** car.glb -> one InstancedMesh per part, same parking + driving logic as the procedural fleet */
+const GlbFleetInner: React.FC<{ cars: CarSpec[]; nMove: number }> = ({ cars, nMove }) => {
+  const { scene } = useGLTF(PROP_FILES.car, DRACO_PATH);
+  const parts = useMemo(() => partsOf(scene), [scene]);
+  const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const live = useRef<CarSpec[]>([]);
+  const tmp = useMemo(() => ({ base: new THREE.Matrix4(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0), sp: { x: 0, z: 0, dx: 0, dz: 1 } }), []);
+  const write = (i: number, c: CarSpec) => {
+    tmp.base.compose(tmp.p.set(c.x, 0.06, c.z), tmp.q.setFromAxisAngle(tmp.up, c.ry), tmp.one);
+    parts.forEach((pt, k) => refs.current[k]?.setMatrixAt(i, tmp.m.multiplyMatrices(tmp.base, pt.rel)));
+  };
+  const flag = () => refs.current.forEach((r) => { if (r) r.instanceMatrix.needsUpdate = true; });
+  useLayoutEffect(() => {
+    live.current = cars.map((c) => ({ ...c, move: c.move && { ...c.move } }));
+    const col = new THREE.Color();
+    live.current.forEach((c, i) => write(i, c));
+    // tint only the part named like "Body"/"Paint" so every car gets its own colour
+    parts.forEach((pt, k) => {
+      const r = refs.current[k];
+      if (!r) return;
+      r.frustumCulled = false;
+      if (/body|paint|shell/i.test(pt.mat.name)) { cars.forEach((c, i) => r.setColorAt(i, col.set(c.color))); if (r.instanceColor) r.instanceColor.needsUpdate = true; }
+    });
+    flag();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cars, parts]);
+  useFrame((_, dt) => {
+    if (!nMove) return;
+    const d = Math.min(dt, 0.1);
+    for (let i = 0; i < nMove; i++) {
+      const c = live.current[i], mv = c.move!;
+      if (mv.axis !== 'path' || !mv.path) continue;
+      mv.t += mv.v * mv.dir * d;
+      if (mv.t > mv.path.total) mv.t = 0;
+      if (mv.t < 0) mv.t = mv.path.total;
+      samplePath(mv.path, mv.t, tmp.sp);
+      const lane = mv.lane ?? 3, dx = tmp.sp.dx * mv.dir, dz = tmp.sp.dz * mv.dir;
+      c.x = tmp.sp.x - dz * lane; c.z = tmp.sp.z + dx * lane; c.ry = Math.atan2(dx, dz);
+      write(i, c);
+    }
+    flag();
+  });
+  return (
+    <>
+      {parts.map((pt, k) => (
+        <instancedMesh key={k} ref={(r) => { refs.current[k] = r; }} args={[pt.geo, pt.mat, cars.length]} castShadow={false} />
+      ))}
+    </>
+  );
+};
+export const GlbCarFleet: React.FC<{ cars: CarSpec[]; nMove: number; fallback: React.ReactNode }> = ({ fallback, ...p }) => (
+  <Boundary fallback={fallback} name="car.glb">
+    <Suspense fallback={fallback}>
+      <GlbFleetInner {...p} />
+    </Suspense>
+  </Boundary>
+);
+
+/** tree.glb -> instanced, 4 natural green shades, random rotation; list = [x, z, scale, kind] */
+const GlbTreesInner: React.FC<{ list: number[][] }> = ({ list }) => {
+  const { scene } = useGLTF(PROP_FILES.tree, DRACO_PATH);
+  const group = useMemo(() => {
+    const g = new THREE.Group();
+    const parts = partsOf(scene);
+    const shades = [[1, 1, 1], [0.86, 1, 0.78], [1.1, 1.02, 0.82], [0.78, 0.94, 0.9]];
+    const M = new THREE.Matrix4(), T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4();
+    const col = new THREE.Color();
+    parts.forEach((pt) => {
+      if ((pt.mat as THREE.MeshStandardMaterial).alphaMap || (pt.mat as THREE.MeshStandardMaterial).transparent) {
+        pt.mat.alphaTest = 0.4; pt.mat.transparent = false; pt.mat.side = THREE.DoubleSide;
+      }
+      const inst = new THREE.InstancedMesh(pt.geo, pt.mat, list.length);
+      list.forEach((t, i) => {
+        const h = ((i * 2654435761) >>> 0) / 4294967296;
+        T.makeTranslation(t[0], 0, t[1]); R.makeRotationY(h * Math.PI * 2); S.makeScale(t[2], t[2], t[2]);
+        inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(pt.rel));
+        const [r, gg, b] = shades[Math.floor(h * 97) % 4];
+        inst.setColorAt(i, col.setRGB(r, gg, b));
+      });
+      inst.castShadow = true; inst.frustumCulled = false;
+      g.add(inst);
+    });
+    return g;
+  }, [scene, list]);
+  return <primitive object={group} />;
+};
+export const GlbTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }> = ({ list, fallback }) => (
+  <Boundary fallback={fallback} name="tree.glb">
+    <Suspense fallback={fallback}>
+      <GlbTreesInner list={list} />
+    </Suspense>
+  </Boundary>
+);
+
+/** one glb drawn many times, each instance auto-fitted to its own footprint (len x h x depth) -> InstancedMesh per part */
+export interface FitPlace { x: number; z: number; ry: number; len: number; depth: number; h: number }
+const FittedInner: React.FC<{ url: string; places: FitPlace[] }> = ({ url, places }) => {
+  const { scene } = useGLTF(url, DRACO_PATH);
+  const group = useMemo(() => {
+    const g = new THREE.Group();
+    const parts = partsOf(scene);
+    scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const C = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z);
+    const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), M = new THREE.Matrix4();
+    parts.forEach((pt) => {
+      const inst = new THREE.InstancedMesh(pt.geo, pt.mat, places.length);
+      places.forEach((p, i) => {
+        T.makeTranslation(p.x, 0, p.z); R.makeRotationY(p.ry);
+        S.makeScale(p.len / size.x, p.h / size.y, p.depth / size.z);
+        inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(C).multiply(pt.rel));
+      });
+      inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false;
+      g.add(inst);
+    });
+    return g;
+  }, [scene, places]);
+  return <primitive object={group} />;
+};
+export const FittedInstances: React.FC<{ url: string; places: FitPlace[]; fallback: React.ReactNode }> = ({ url, places, fallback }) => (
+  <Boundary fallback={fallback} name={url}>
+    <Suspense fallback={fallback}>
+      <FittedInner url={url} places={places} />
+    </Suspense>
+  </Boundary>
+);

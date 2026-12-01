@@ -1,0 +1,14 @@
+00:00.201  color_management | Using config from OCIO: "/snap/blender/7998/5.3/datafiles/colormanagement/config.ocio"
+[    0.0s] mode=full project=/run/media/sur2004/big/Noyer-Lin
+[    0.0s] layout ...
+[    0.2s] layout done: 20 objects, 771 trees, 106 lamps
+/run/media/sur2004/big/Noyer-Lin/scripts/blender/build_masterplan.py:929: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+[    1.1s] library buildings placed: 15 towers, 6 unique bakes
+/run/media/sur2004/big/Noyer-Lin/scripts/blender/build_masterplan.py:1305: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+[    1.2s] scene built
+[    1.2s] baking 20 objects, samples=32
+[    2.2s] bevels applied
+Info: Baking map saved to internal image, save it externally or pack it
+[   66.7s] baked Streets_Outer 1024px in 64s
