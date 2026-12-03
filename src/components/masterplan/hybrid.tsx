@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { CarSpec, samplePath } from './StreetProps';
-import { elev, minElev } from './terrain';
+import { elev, maxElev, minElev } from './terrain';
 
 /**
  * Hybrid map: procedural OSM base + original Blender models from public/models/ (plain .glb, 1K PBR, NO Draco:
@@ -85,7 +85,14 @@ class Boundary extends React.Component<{ fallback: React.ReactNode; children: Re
 }
 
 export interface FitBox { len: number; depth: number; h?: number }
-interface GLBProps { url: string; position: [number, number, number]; rotationY?: number; fit?: FitBox; onClick?: () => void }
+interface GLBProps {
+  url: string;
+  position: [number, number, number];
+  rotationY?: number;
+  fit?: FitBox;
+  plinth?: { w: number; d: number; h: number };
+  onClick?: () => void;
+}
 
 /** matrix that moves a model's bounding box onto the OSM footprint: base on the ground, centred, X = len, Z = depth, Y = h */
 export function fitMatrix(root: THREE.Object3D, fit?: FitBox) {
@@ -98,7 +105,7 @@ export function fitMatrix(root: THREE.Object3D, fit?: FitBox) {
   return new THREE.Matrix4().makeScale(sx, sy, sz).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
 }
 
-const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, onClick }) => {
+const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, plinth, onClick }) => {
   const { scene } = useModel(url);
   const obj = useMemo(() => {
     const c = scene.clone(true);
@@ -107,10 +114,22 @@ const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, onCli
     holder.add(c);
     const M = fitMatrix(c, fit);
     c.applyMatrix4(M);
+    // Recompute world matrix & Box3 after scale/transform so base min.y is guaranteed to sit at local y = 0
+    c.updateMatrixWorld(true);
+    const postBox = new THREE.Box3().setFromObject(c);
+    if (Number.isFinite(postBox.min.y) && Math.abs(postBox.min.y) > 1e-4) {
+      c.position.y -= postBox.min.y;
+    }
     return holder;
   }, [scene, fit]);
   return (
     <group position={position} rotation-y={rotationY}>
+      {plinth && plinth.h > 0.05 && (
+        <mesh position={[0, -plinth.h / 2 + 0.05, 0]} castShadow receiveShadow>
+          <boxGeometry args={[plinth.w * 0.995, plinth.h + 0.1, plinth.d * 0.995]} />
+          <meshStandardMaterial color="#5d5b57" roughness={0.94} />
+        </mesh>
+      )}
       <primitive
         object={obj}
         onClick={(e: any) => { if (!onClick || e.delta > 4) return; e.stopPropagation(); onClick(); }}
@@ -147,7 +166,14 @@ function partsOf(root: THREE.Object3D) {
 /** car_*.glb -> one InstancedMesh per part, same parking + driving logic as the procedural fleet */
 const GlbFleetInner: React.FC<{ url: string; cars: CarSpec[]; nMove: number }> = ({ url, cars, nMove }) => {
   const { scene } = useModel(url);
-  const parts = useMemo(() => partsOf(scene), [scene]);
+  const { parts, carMinY } = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(scene);
+    return {
+      parts: partsOf(scene),
+      carMinY: Number.isFinite(box.min.y) ? box.min.y : 0,
+    };
+  }, [scene]);
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const live = useRef<CarSpec[]>([]);
   const tmp = useMemo(() => ({
@@ -184,11 +210,13 @@ const GlbFleetInner: React.FC<{ url: string; cars: CarSpec[]; nMove: number }> =
     }
   };
   const write = (i: number, c: CarSpec) => {
-    // sit on the real terrain + pitch along the slope (nose up hill): sample 1.6 m ahead / behind
+    // Sit all 4 wheels cleanly on top of the +0.14m asphalt ribbon, pitched along the road slope
     const fx = Math.sin(c.ry), fz = Math.cos(c.ry);
+    const ec = elev(c.x, c.z);
     const ef = elev(c.x + fx * 1.6, c.z + fz * 1.6), eb = elev(c.x - fx * 1.6, c.z - fz * 1.6);
+    const roadY = Math.max(ec, (ef + eb) / 2) + 0.145 - carMinY;
     tmp.q.setFromAxisAngle(tmp.up, c.ry).multiply(tmp.qp.setFromAxisAngle(tmp.ax, -Math.atan2(ef - eb, 3.2)));
-    tmp.base.compose(tmp.p.set(c.x, (ef + eb) / 2 + 0.1, c.z), tmp.q, tmp.one);
+    tmp.base.compose(tmp.p.set(c.x, roadY, c.z), tmp.q, tmp.one);
     parts.forEach((pt, k) => refs.current[k]?.setMatrixAt(i, tmp.m.multiplyMatrices(tmp.base, pt.rel)));
   };
   const flag = () => refs.current.forEach((r) => { if (r) r.instanceMatrix.needsUpdate = true; });
@@ -388,16 +416,36 @@ const FittedInner: React.FC<{ url: string; places: FitPlace[] }> = ({ url, place
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const C = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z);
     const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), M = new THREE.Matrix4();
+    const heights = places.map((p) => {
+      const maxH = maxElev(p.x, p.z, p.len / 2, p.depth / 2, p.ry) + 0.14;
+      const minH = minElev(p.x, p.z, p.len / 2, p.depth / 2, p.ry);
+      return { maxH, minH };
+    });
     parts.forEach((pt) => {
       const inst = new THREE.InstancedMesh(pt.geo, pt.mat, places.length);
       places.forEach((p, i) => {
-        T.makeTranslation(p.x, minElev(p.x, p.z, p.len / 2, p.depth / 2, p.ry) - 0.3, p.z); R.makeRotationY(p.ry);
+        T.makeTranslation(p.x, heights[i].maxH, p.z); R.makeRotationY(p.ry);
         S.makeScale(p.len / size.x, p.h / size.y, p.depth / size.z);
         inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(C).multiply(pt.rel));
       });
       inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false;
       g.add(inst);
     });
+    // Shared basalt plinth instances down to minElev - 2m so uphill blocks never sink and downhill blocks never float
+    const plinthGeo = new THREE.BoxGeometry(1, 1, 1);
+    const plinthMat = new THREE.MeshStandardMaterial({ color: '#5d5b57', roughness: 0.94 });
+    const plinthInst = new THREE.InstancedMesh(plinthGeo, plinthMat, places.length);
+    places.forEach((p, i) => {
+      const plTop = heights[i].maxH + 0.05;
+      const plBot = heights[i].minH - 2.0;
+      const plH = Math.max(0.5, plTop - plBot);
+      T.makeTranslation(p.x, plBot + plH / 2, p.z);
+      R.makeRotationY(p.ry);
+      S.makeScale(p.len * 0.995, plH, p.depth * 0.995);
+      plinthInst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S));
+    });
+    plinthInst.castShadow = true; plinthInst.receiveShadow = true; plinthInst.frustumCulled = false;
+    g.add(plinthInst);
     return g;
   }, [scene, places]);
   return <primitive object={group} />;

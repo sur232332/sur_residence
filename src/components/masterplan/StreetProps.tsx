@@ -151,7 +151,7 @@ export const CarFleet: React.FC<{ cars: CarSpec[]; nMove: number }> = ({ cars, n
 
   const write = (i: number, x: number, z: number, ry: number) => {
     const { base, m, p, q, one } = tmp;
-    base.compose(p.set(x, elev(x, z) + 0.08, z), q.setFromAxisAngle(UP, ry), one);
+    base.compose(p.set(x, elev(x, z) + 0.145, z), q.setFromAxisAngle(UP, ry), one);
     body.current!.setMatrixAt(i, base);
     glass.current!.setMatrixAt(i, base);
     for (let k = 0; k < 4; k++) {

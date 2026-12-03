@@ -4,9 +4,9 @@ import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { loadConfiguredTexture } from '@/utils/pbrTextureLoader';
 import { getWaterNormal } from './materials';
-import { AvanData, buildBuildings, buildGround, buildRoads, heroPlacement, makeFacadeTexture, makeMosaicTexture, makeModernTexture, makeRibbonTexture } from './avanBuild';
+import { AvanData, buildBuildings, buildGround, buildRoads, heroPlacement, makeFacadeTexture, makeMosaicTexture, makeModernTexture, makePitchTexture, makeRibbonTexture } from './avanBuild';
 import { CardTrees, CustomGLBModel, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
-import { applyFlatZones, elev, FlatZone, loadTerrain, minElev, terrainGeometry, terrainReady } from './terrain';
+import { applyFlatZones, elev, FlatZone, loadTerrain, maxElev, minElev, terrainGeometry, terrainReady } from './terrain';
 import { buildGeoPolysGeometry, GeoDistrictLabel, GeoHouseNumber, GeoStreetLabel, loadAvanFromGeoJSON, ParsedAvanGeoJSON } from './avanGeoJson';
 import { generateCourtyardFill } from './courtyardFill';
 import { CAR_COL, CarFleet, CarSpec, Inst, Place, makePath } from './StreetProps';
@@ -218,8 +218,8 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
     const roads = buildRoads(data);
     const fill = generateCourtyardFill(data);
     const greenGeo = buildGeoPolysGeometry(greenPolys, 0.05);
-    const playGeo = buildGeoPolysGeometry(playgroundPolys, 0.07);
-    const pitchGeo = buildGeoPolysGeometry(pitchPolys, 0.08);
+    const playGeo = buildGeoPolysGeometry(playgroundPolys, 0.16, 2);
+    const pitchGeo = buildGeoPolysGeometry(pitchPolys, 0.16, 2);
     return { b, roads, fill, greenGeo, playGeo, pitchGeo };
   }, [data, heroes, blocks, greenPolys, playgroundPolys, pitchPolys]);
 
@@ -232,19 +232,20 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
       plain: new THREE.MeshStandardMaterial({ map: fp.map, emissiveMap: fp.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0.45, vertexColors: true, roughness: 0.9 }),
       glass: new THREE.MeshPhysicalMaterial({ map: gl, vertexColors: true, roughness: 0.04, metalness: 0.92, envMapIntensity: 2.6, clearcoat: 1, clearcoatRoughness: 0.03 }),
       roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
-      asphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#8d94a0', roughness: 0.92, ...po(1.2) }),
-      courtAsphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#aeb4be', roughness: 0.94, ...po(1.0) }),
+      plinth: new THREE.MeshStandardMaterial({ color: '#5d5b57', roughness: 0.94 }),
+      asphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#8d94a0', roughness: 0.92, ...po(2) }),
+      courtAsphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#aeb4be', roughness: 0.94, ...po(2) }),
       curbs: new THREE.MeshStandardMaterial({ color: '#e6e2d8', roughness: 0.82 }),
       groundAO: new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, ...po(1.6) }),
-      walk: new THREE.MeshStandardMaterial({ map: pav, color: '#e6e2d8', roughness: 0.92, ...po(0.5) }),
-      marks: new THREE.MeshBasicMaterial({ color: '#f8f7f2', ...po(2.2) }),
-      foot: new THREE.MeshStandardMaterial({ color: '#c8bc9f', roughness: 0.96, ...po(0.8) }),
+      walk: new THREE.MeshStandardMaterial({ map: pav, color: '#e6e2d8', roughness: 0.92, ...po(2) }),
+      marks: new THREE.MeshBasicMaterial({ color: '#f8f7f2', ...po(3) }),
+      foot: new THREE.MeshStandardMaterial({ color: '#c8bc9f', roughness: 0.96, ...po(2) }),
       ribbon: new THREE.MeshStandardMaterial({ map: makeRibbonTexture(), vertexColors: true, roughness: 0.4, metalness: 0.15, envMapIntensity: 1.3 }),
       mosaic: new THREE.MeshStandardMaterial({ map: makeMosaicTexture(), vertexColors: true, roughness: 0.92 }),
       modern: new THREE.MeshStandardMaterial({ map: makeModernTexture(), vertexColors: true, roughness: 0.35, metalness: 0.1, envMapIntensity: 1.2 }),
       greenPoly: new THREE.MeshStandardMaterial({ color: '#8bb86c', roughness: 0.96, ...po(0.4) }),
-      playPoly: new THREE.MeshStandardMaterial({ color: '#d47c54', roughness: 0.92, ...po(0.7) }),
-      pitchPoly: new THREE.MeshStandardMaterial({ color: '#3b9a55', roughness: 0.92, ...po(0.8) }),
+      playPoly: new THREE.MeshStandardMaterial({ color: '#d47c54', roughness: 0.92, ...po(2.5) }),
+      pitchPoly: new THREE.MeshStandardMaterial({ map: makePitchTexture(), color: '#ffffff', roughness: 0.88, ...po(2.5) }),
     };
   }, []);
 
@@ -318,6 +319,7 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
       <mesh geometry={built.b.mosaic} material={mats.mosaic} castShadow receiveShadow />
       <mesh geometry={built.b.modern} material={mats.modern} castShadow receiveShadow />
       <mesh geometry={built.b.roofs} material={mats.roof} castShadow receiveShadow />
+      <mesh geometry={built.b.plinth} material={mats.plinth} castShadow receiveShadow />
 
       {models.has(PROP_FILES.sedan) && models.has(PROP_FILES.suv)
         ? <GlbCarFleet cars={L.cars} nMove={L.nMove} fallback={<CarFleet cars={L.cars} nMove={L.nMove} />} />
@@ -331,16 +333,22 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
         />
       )}
 
-      {heroes.map((h) => (
-        <CustomGLBModel
-          key={h.key}
-          url={h.url}
-          position={[h.x, minElev(h.x, h.z, h.len / 2, h.depth / 2, h.ry) - 0.2, h.z]}
-          rotationY={h.ry}
-          fit={h.fit}
-          onClick={h.key !== 'avanview' && onSelect ? () => onSelect(h.key) : undefined}
-        />
-      ))}
+      {heroes.map((h) => {
+        const maxH = maxElev(h.x, h.z, h.len / 2, h.depth / 2, h.ry) + 0.14;
+        const minH = minElev(h.x, h.z, h.len / 2, h.depth / 2, h.ry);
+        const plinthH = Math.max(2.0, maxH - minH + 2.0);
+        return (
+          <CustomGLBModel
+            key={h.key}
+            url={h.url}
+            position={[h.x, maxH, h.z]}
+            rotationY={h.ry}
+            fit={h.fit}
+            plinth={{ w: h.len, d: h.depth, h: plinthH }}
+            onClick={h.key !== 'avanview' && onSelect ? () => onSelect(h.key) : undefined}
+          />
+        );
+      })}
 
       <GeoDistrictLabels list={districtLabels} />
       <GeoStreetLabels list={streetLabels} />

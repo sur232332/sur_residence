@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
-import { elev } from './terrain';
+import { elev, terrainPatchGeometry } from './terrain';
 
 export const ORIGIN_LAT = 40.218;
 export const ORIGIN_LON = 44.571;
@@ -103,19 +103,32 @@ export const EsriSatelliteLayer: React.FC<Props> = ({
     const latMax = tileY2lat(TY0, ZOOM); // north edge (v = 1)
     const latMin = tileY2lat(TY1 + 1, ZOOM); // south edge (v = 0)
 
-    const SEGS_X = 96;
-    const SEGS_Z = 72;
-    const geo = new THREE.BufferGeometry();
-    const pos = new Float32Array((SEGS_X + 1) * (SEGS_Z + 1) * 3);
-    const uv = new Float32Array((SEGS_X + 1) * (SEGS_Z + 1) * 2);
-
-    // Sample exact Web Mercator Y per row so latitude curvature inside the tile grid is 100% exact
+    // Sample exact Web Mercator Y per vertex so latitude curvature inside the tile grid is 100% exact
     const mercY = (lat: number) => {
       const r = (lat * Math.PI) / 180;
       return Math.log(Math.tan(Math.PI / 4 + r / 2));
     };
     const mNorth = mercY(latMax);
     const mSouth = mercY(latMin);
+
+    const [xMin, zMin] = lonLatToXZ(lonMin, latMax);
+    const [xMax, zMax] = lonLatToXZ(lonMax, latMin);
+
+    // Prefer exact 15m DEM-grid patch so satellite triangles match elev(x, z) bit-for-bit (zero road/car clipping)
+    const exactPatch = terrainPatchGeometry(xMin, xMax, zMin, zMax, (wx, wz) => {
+      const lon = ORIGIN_LON + wx / (111319.49 * COS_ORIGIN);
+      const lat = ORIGIN_LAT - wz / 111132.95;
+      const u = (lon - lonMin) / (lonMax - lonMin);
+      const vFrac = (mercY(lat) - mNorth) / (mSouth - mNorth);
+      return [u, 1 - vFrac];
+    });
+    if (exactPatch) return exactPatch;
+
+    const SEGS_X = 96;
+    const SEGS_Z = 72;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array((SEGS_X + 1) * (SEGS_Z + 1) * 3);
+    const uv = new Float32Array((SEGS_X + 1) * (SEGS_Z + 1) * 2);
 
     let p = 0;
     let q = 0;
@@ -127,7 +140,7 @@ export const EsriSatelliteLayer: React.FC<Props> = ({
         const uFrac = i / SEGS_X;
         const lon = lonMin + (lonMax - lonMin) * uFrac;
         const [wx, wz] = lonLatToXZ(lon, lat);
-        const wy = elev(wx, wz) + 0.035;
+        const wy = elev(wx, wz);
         pos[p++] = wx;
         pos[p++] = wy;
         pos[p++] = wz;
@@ -164,7 +177,7 @@ export const EsriSatelliteLayer: React.FC<Props> = ({
   if (!visible || !texture) return null;
 
   return (
-    <mesh geometry={geometry} receiveShadow renderOrder={1}>
+    <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial
         map={texture}
         roughness={0.96}
@@ -172,8 +185,8 @@ export const EsriSatelliteLayer: React.FC<Props> = ({
         transparent={opacity < 0.99}
         opacity={opacity}
         polygonOffset
-        polygonOffsetFactor={-0.3}
-        polygonOffsetUnits={-0.3}
+        polygonOffsetFactor={1}
+        polygonOffsetUnits={1}
       />
     </mesh>
   );

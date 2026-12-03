@@ -41,8 +41,9 @@ function sample(x: number, z: number, H: Float32Array) {
 /** ground height (m) at world x, z; 0 before the DEM is loaded */
 export function elev(x: number, z: number) { return G ? sample(x, z, G.h) : 0; }
 export const getElevationAt = elev;
+export const getTerrainHeight = elev;
 
-/** lowest ground point under a (rotated) rectangle -> building / prop base so nothing floats on a slope */
+/** lowest ground point under a (rotated) rectangle -> plinth base so nothing floats on a slope */
 export function minElev(x: number, z: number, hx = 0, hz = 0, ry = 0) {
   if (!G) return 0;
   const c = Math.cos(ry), s = Math.sin(ry);
@@ -53,12 +54,30 @@ export function minElev(x: number, z: number, hx = 0, hz = 0, ry = 0) {
   }
   return m;
 }
+/** highest ground point under a (rotated) rectangle -> building floor level so nothing sinks into a slope */
+export function maxElev(x: number, z: number, hx = 0, hz = 0, ry = 0) {
+  if (!G) return 0;
+  const c = Math.cos(ry), s = Math.sin(ry);
+  let m = elev(x, z);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    const lx = a * hx, lz = b * hz;
+    m = Math.max(m, elev(x + lx * c + lz * s, z - lx * s + lz * c));
+  }
+  return m;
+}
 export function minElevPoly(flat: number[]) {
   if (!G) return 0;
   let m = Infinity, cx = 0, cz = 0;
   const n = flat.length / 2;
   for (let i = 0; i < n; i++) { m = Math.min(m, elev(flat[i * 2], flat[i * 2 + 1])); cx += flat[i * 2]; cz += flat[i * 2 + 1]; }
   return Math.min(m, elev(cx / n, cz / n));
+}
+export function maxElevPoly(flat: number[]) {
+  if (!G) return 0;
+  let m = -Infinity, cx = 0, cz = 0;
+  const n = flat.length / 2;
+  for (let i = 0; i < n; i++) { m = Math.max(m, elev(flat[i * 2], flat[i * 2 + 1])); cx += flat[i * 2]; cz += flat[i * 2 + 1]; }
+  return Math.max(m, elev(cx / n, cz / n));
 }
 
 /** level the given zones (smooth blend over `margin` metres); call once before building geometry */
@@ -117,6 +136,66 @@ export function terrainGeometry(tile: number, skirt = 8000) {
     idx[p++] = a; idx[p++] = c; idx[p++] = b;   // (a, c, b) + (b, c, d): matches sample()
     idx[p++] = b; idx[p++] = c; idx[p++] = d;
   }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/**
+ * Exact DEM-conforming patch geometry for satellite imagery: shares the EXACT 15m DEM grid vertices
+ * and (a, c, b) + (b, c, d) triangle split as sample()/elev(), so roads (+0.14m), pitches (+0.16m)
+ * and cars (+0.145m) can NEVER clip underneath the satellite ground.
+ */
+export function terrainPatchGeometry(
+  xMin: number,
+  xMax: number,
+  zMin: number,
+  zMax: number,
+  uvFn: (wx: number, wz: number) => [number, number]
+) {
+  if (!G) return null;
+  const g = G;
+  const i0 = Math.max(0, Math.ceil((xMin - g.x0) / g.step));
+  const i1 = Math.min(g.nx - 1, Math.floor((xMax - g.x0) / g.step));
+  const j0 = Math.max(0, Math.ceil((zMin - g.z0) / g.step));
+  const j1 = Math.min(g.nz - 1, Math.floor((zMax - g.z0) / g.step));
+  const NX = i1 - i0 + 1;
+  const NZ = j1 - j0 + 1;
+  if (NX < 2 || NZ < 2) return null;
+
+  const pos = new Float32Array(NX * NZ * 3);
+  const uv = new Float32Array(NX * NZ * 2);
+  for (let lj = 0; lj < NZ; lj++) {
+    const gj = j0 + lj;
+    const wz = g.z0 + gj * g.step;
+    for (let li = 0; li < NX; li++) {
+      const gi = i0 + li;
+      const wx = g.x0 + gi * g.step;
+      const wy = g.h[gj * g.nx + gi];
+      const k = lj * NX + li;
+      pos[k * 3] = wx;
+      pos[k * 3 + 1] = wy;
+      pos[k * 3 + 2] = wz;
+      const [u, v] = uvFn(wx, wz);
+      uv[k * 2] = u;
+      uv[k * 2 + 1] = v;
+    }
+  }
+
+  const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
+  let p = 0;
+  for (let lj = 0; lj < NZ - 1; lj++) {
+    for (let li = 0; li < NX - 1; li++) {
+      const a = lj * NX + li, b = a + 1, c = a + NX, d = c + 1;
+      idx[p++] = a; idx[p++] = c; idx[p++] = b;
+      idx[p++] = b; idx[p++] = c; idx[p++] = d;
+    }
+  }
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

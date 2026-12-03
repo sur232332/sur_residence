@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { elev, minElevPoly } from './terrain';
+import { elev, maxElevPoly, minElevPoly } from './terrain';
 import { CityBuilder, flowerbed } from './kit';
 import { carousel, climbPyramid, curvedBench as bench, goal, pitchSurround, rrShape, flat, roundGazebo, seesaw, springRider, swingSet, waveSlide } from './curved';
 
@@ -206,6 +206,7 @@ export function heroPlacement(data: AvanData, i: number) {
 
 export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
   const balc = new Buf(), plain = new Buf(), roofs = new Buf(), glass = new Buf(), mosaic = new Buf(), modern = new Buf(), ribbon = new Buf();
+  const plinth = new Buf();
   const groundAO = new Buf();
   groundAO.follow = 0.055;
   const cent = data.b.map(([, , f]) => { let x = 0, z = 0; const n = f.length / 2; for (let j = 0; j < n; j++) { x += f[j * 2]; z += f[j * 2 + 1]; } return [x / n, z / n]; });
@@ -230,7 +231,7 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
     buf.tri(p0, q1, p1, [nx, 0, nz], [ua, v0], [ub, v1], [ua, v1], rgb);
   };
   const allBufs = [balc, plain, roofs, glass, mosaic, modern, ribbon];
-  allBufs.forEach((b) => { b.sink = true; });
+  allBufs.forEach((b) => { b.sink = false; });
   data.b.forEach(([k, lv, flat, am], i) => {
     const pts: number[][] = [];
     for (let j = 0; j < flat.length; j += 2) pts.push([flat[j], flat[j + 1]]);
@@ -252,8 +253,20 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
       }
     }
     if (hide.has(i)) return; // replaced by a Blender hero model
-    const base = minElevPoly(flat);                    // real terrain: building stands on its lowest corner
-    allBufs.forEach((b) => { b.dy = base; });
+    // Sit building base cleanly above the highest terrain/asphalt point (+0.14m), with a solid basalt plinth down to minElev - 2m
+    const maxH = maxElevPoly(flat) + 0.14;
+    const minH = minElevPoly(flat);
+    allBufs.forEach((b) => { b.dy = maxH; });
+    const plBot = minH - 2.0, plTop = maxH + 0.05;
+    for (let j = 0; j < n; j++) {
+      const p = pts[j], q = pts[(j + 1) % n];
+      const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+      if (L < 0.05) continue;
+      const nx = (sgn * dz) / L, nz = (-sgn * dx) / L;
+      const p0: V3 = [p[0], plBot, p[1]], q0: V3 = [q[0], plBot, q[1]], q1: V3 = [q[0], plTop, q[1]], p1: V3 = [p[0], plTop, p[1]];
+      plinth.tri(p0, q0, q1, [nx, 0, nz], [0, 0], [L / 4, 0], [L / 4, (plTop - plBot) / 4]);
+      plinth.tri(p0, q1, p1, [nx, 0, nz], [0, 0], [L / 4, (plTop - plBot) / 4], [0, (plTop - plBot) / 4]);
+    }
     const amId = am >= 0 ? BUILDING_AMENITY[am] : undefined;
     const isGlass = glassSet.has(i);
     const isView = i === avanView, isAch = achRow.has(i);
@@ -332,7 +345,7 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
       }
     }
   });
-  return { balc: balc.geometry(), plain: plain.geometry(), roofs: roofs.geometry(), glass: glass.geometry(), mosaic: mosaic.geometry(), modern: modern.geometry(), ribbon: ribbon.geometry(), groundAO: groundAO.geometry() };
+  return { balc: balc.geometry(), plain: plain.geometry(), roofs: roofs.geometry(), glass: glass.geometry(), mosaic: mosaic.geometry(), modern: modern.geometry(), ribbon: ribbon.geometry(), plinth: plinth.geometry(), groundAO: groundAO.geometry() };
 }
 
 // ───────────────────────── roads ─────────────────────────
@@ -344,7 +357,8 @@ function ribbon(buf: Buf, flat: number[], width: number, y: number, tile: number
     const dx = flat[i * 2 + 2] - flat[i * 2], dz = flat[i * 2 + 3] - flat[i * 2 + 1], L = Math.hypot(dx, dz) || 1;
     nor.push([-dz / L, dx / L]);
   }
-  const Lp: V3[] = [], Rp: V3[] = [];
+  const Lp: V3[] = [], Mp: V3[] = [], Rp: V3[] = [];
+  const splitCenter = width > 4;
   for (let i = 0; i < n; i++) {
     let mx: number, mz: number, sc = 1;
     if (i === 0) [mx, mz] = nor[0];
@@ -355,17 +369,26 @@ function ribbon(buf: Buf, flat: number[], width: number, y: number, tile: number
       sc = Math.min(2, 1 / Math.max(0.5, mx * nor[i][0] + mz * nor[i][1]));
     }
     const o = (width / 2) * sc, x = flat[i * 2], z = flat[i * 2 + 1];
-    Lp.push([x + mx * o, y, z + mz * o]); Rp.push([x - mx * o, y, z - mz * o]);
+    Lp.push([x + mx * o, y, z + mz * o]);
+    if (splitCenter) Mp.push([x, y, z]);
+    Rp.push([x - mx * o, y, z - mz * o]);
   }
   const uvp = (v: V3): [number, number] => [v[0] / tile, v[2] / tile];
   for (let i = 0; i < n - 1; i++) {
-    buf.tri(Lp[i], Rp[i], Rp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Rp[i]), uvp(Rp[i + 1]));
-    buf.tri(Lp[i], Rp[i + 1], Lp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Rp[i + 1]), uvp(Lp[i + 1]));
+    if (splitCenter) {
+      buf.tri(Lp[i], Mp[i], Mp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Mp[i]), uvp(Mp[i + 1]));
+      buf.tri(Lp[i], Mp[i + 1], Lp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Mp[i + 1]), uvp(Lp[i + 1]));
+      buf.tri(Mp[i], Rp[i], Rp[i + 1], [0, 1, 0], uvp(Mp[i]), uvp(Rp[i]), uvp(Rp[i + 1]));
+      buf.tri(Mp[i], Rp[i + 1], Mp[i + 1], [0, 1, 0], uvp(Mp[i]), uvp(Rp[i + 1]), uvp(Mp[i + 1]));
+    } else {
+      buf.tri(Lp[i], Rp[i], Rp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Rp[i]), uvp(Rp[i + 1]));
+      buf.tri(Lp[i], Rp[i + 1], Lp[i + 1], [0, 1, 0], uvp(Lp[i]), uvp(Rp[i + 1]), uvp(Lp[i + 1]));
+    }
   }
 }
 
-/** split long segments (<= 6 m) so a road ribbon can follow the terrain between OSM nodes */
-function densify(flat: number[], step = 6) {
+/** split long segments (<= 2 m) so a road ribbon hugs the terrain without any grass clipping */
+function densify(flat: number[], step = 2) {
   const out: number[] = [flat[0], flat[1]];
   for (let i = 2; i < flat.length; i += 2) {
     const x0 = flat[i - 2], z0 = flat[i - 1], x1 = flat[i], z1 = flat[i + 1];
@@ -397,10 +420,10 @@ function curbRibbon(buf: Buf, flat: number[], offset: number, cw = 0.26, ch = 0.
       }
       const x = flat[i * 2], z = flat[i * 2 + 1];
       const o0 = offset * sc * side, o1 = (offset + cw) * sc * side;
-      inBot.push([x + mx * o0, 0.04, z + mz * o0]);
-      outBot.push([x + mx * o1, 0.04, z + mz * o1]);
-      inTop.push([x + mx * o0, 0.04 + ch, z + mz * o0]);
-      outTop.push([x + mx * o1, 0.04 + ch, z + mz * o1]);
+      inBot.push([x + mx * o0, 0, z + mz * o0]);
+      outBot.push([x + mx * o1, 0, z + mz * o1]);
+      inTop.push([x + mx * o0, ch, z + mz * o0]);
+      outTop.push([x + mx * o1, ch, z + mz * o1]);
     }
     for (let i = 0; i < n - 1; i++) {
       // Top cap + inner vertical face (gives crisp 2GIS curb highlight & edge shadow)
@@ -414,22 +437,27 @@ function curbRibbon(buf: Buf, flat: number[], offset: number, cw = 0.26, ch = 0.
 
 export function buildRoads(data: AvanData) {
   const asphalt = new Buf(), courtAsphalt = new Buf(), walk = new Buf(), marks = new Buf(), foot = new Buf(), curbs = new Buf();
-  [asphalt, courtAsphalt, walk, marks, foot, curbs].forEach((b) => { b.follow = 0.08; });
+  asphalt.follow = 0.14;
+  courtAsphalt.follow = 0.14;
+  walk.follow = 0.10;
+  foot.follow = 0.12;
+  marks.follow = 0.165;
+  curbs.follow = 0.14;
   for (const [c, w, flat0] of data.r) {
-    const flat = densify(flat0);
+    const flat = densify(flat0, 2);
     if (c <= 4) {
-      ribbon(walk, flat, w + 4.4, 0.035, 2.2);
-      ribbon(asphalt, flat, w, 0.065 + (6 - c) * 0.004, 5);
+      ribbon(walk, flat, w + 4.4, 0, 2.2);
+      ribbon(asphalt, flat, w, (6 - c) * 0.004, 5);
       // Raised 2GIS concrete curbs separating lawn/sidewalk from carriageway
       curbRibbon(curbs, flat, w / 2 + 2.1, 0.24, 0.16);
       if (c <= 3) curbRibbon(curbs, flat, w / 2, 0.22, 0.14);
     } else if (c === 5) {
       // Courtyard access lanes: clean lighter 3D asphalt
-      ribbon(courtAsphalt, flat, w, 0.058, 4.2);
+      ribbon(courtAsphalt, flat, w, 0, 4.2);
     } else {
-      ribbon(foot, flat, 2.4, 0.05, 2.2);
+      ribbon(foot, flat, 2.4, 0, 2.2);
     }
-    if (c <= 2) ribbon(marks, flat, 0.22, 0.115, 4);
+    if (c <= 2) ribbon(marks, flat, 0.22, 0, 4);
   }
   return {
     asphalt: asphalt.geometry(),
