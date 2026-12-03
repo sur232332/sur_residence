@@ -21,8 +21,8 @@ export const HERO_FILES = {
 } as const;
 export const PROP_FILES = {
   sedan: '/models/car_sedan.glb', suv: '/models/car_suv.glb',
-  oak: '/models/tree_oak.glb', poplar: '/models/tree_poplar.glb', cards: '/models/tree_cards.glb',
-  residential: '/models/residential_tuff.glb', props: '/models/courtyard_props.glb',
+  oak: '/models/tree_oak.glb', park: '/models/tree_park.glb', poplar: '/models/tree_poplar.glb', cards: '/models/tree_cards.glb',
+  residential: '/models/residential_tuff.glb', props: '/models/courtyard_props.glb', playhouse: '/models/playhouse.glb',
 } as const;
 export type HeroKey = keyof typeof HERO_FILES;
 
@@ -242,8 +242,8 @@ const GlbTreesInner: React.FC<{ url: string; list: number[][] }> = ({ url, list 
   }, [scene, list]);
   return <primitive object={group} />;
 };
-/** near trees: real 3D oak (kinds 0, 2) and Lombardy poplar (kind 1) */
-export const GlbTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }> = ({ list, fallback }) => {
+/** near trees: real 3D oak (kinds 0, 2) and Lombardy poplar (kind 1); park = AI-shaped decorative park trees */
+export const GlbTrees: React.FC<{ list: number[][]; park?: number[][]; fallback: React.ReactNode }> = ({ list, park, fallback }) => {
   const { oak, poplar } = useMemo(() => ({
     oak: list.filter((t) => (t[3] | 0) % 3 !== 1),
     poplar: list.filter((t) => (t[3] | 0) % 3 === 1).map(([x, z, s, k]) => [x, z, s * 0.8, k]),
@@ -253,6 +253,7 @@ export const GlbTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }>
       <Suspense fallback={fallback}>
         <GlbTreesInner url={PROP_FILES.oak} list={oak} />
         <GlbTreesInner url={PROP_FILES.poplar} list={poplar} />
+        {park && park.length > 0 && <GlbTreesInner url={PROP_FILES.park} list={park} />}
       </Suspense>
     </Boundary>
   );
@@ -300,8 +301,8 @@ export const CardTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }
 
 /** courtyard_props.glb: one root node per prop (Bench, Lamp, BusShelter, Fountain, Slide, Swing, Goal), each instanced */
 export interface PropPlace { x: number; z: number; ry: number; s?: number }
-const PropsInner: React.FC<{ sets: Record<string, PropPlace[]> }> = ({ sets }) => {
-  const { scene } = useModel(PROP_FILES.props);
+const PropsInner: React.FC<{ url: string; sets: Record<string, PropPlace[]> }> = ({ url, sets }) => {
+  const { scene } = useModel(url);
   const group = useMemo(() => {
     const g = new THREE.Group();
     const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), M = new THREE.Matrix4();
@@ -325,10 +326,10 @@ const PropsInner: React.FC<{ sets: Record<string, PropPlace[]> }> = ({ sets }) =
   }, [scene, sets]);
   return <primitive object={group} />;
 };
-export const GlbProps: React.FC<{ sets: Record<string, PropPlace[]>; fallback: React.ReactNode }> = ({ sets, fallback }) => (
-  <Boundary fallback={fallback} name="courtyard_props.glb">
+export const GlbProps: React.FC<{ sets: Record<string, PropPlace[]>; fallback: React.ReactNode; url?: string }> = ({ sets, fallback, url = PROP_FILES.props }) => (
+  <Boundary fallback={fallback} name={url}>
     <Suspense fallback={fallback}>
-      <PropsInner sets={sets} />
+      <PropsInner url={url} sets={sets} />
     </Suspense>
   </Boundary>
 );

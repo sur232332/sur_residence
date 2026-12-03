@@ -60,7 +60,7 @@ export default function Index() {
         rel="noreferrer"
         className="fixed bottom-[4.9rem] right-3 z-10 max-w-[60%] text-right text-[8px] leading-tight text-white/55 hover:text-white sm:bottom-24 sm:right-6"
       >
-        Map data © OpenStreetMap contributors (ODbL) · 3D models: original (Blender)
+        Map data © OpenStreetMap contributors (ODbL) · 3D models: original (Blender + Hunyuan3D-2 shapes)
       </a>
 
       <AmenityBar

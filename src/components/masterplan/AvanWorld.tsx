@@ -260,11 +260,12 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       BusShelter: data.bus.map(([x, z, ry]) => P(x, z, ry)),
       Fountain: [P(px, pz, 0)],
       Swing: [P(gx - 6, gz - 5, 0)],
-      Slide: [P(gx + 2, gz - 4, Math.PI / 2)],
+      Slide: models.has(PROP_FILES.playhouse) ? [] : [P(gx + 2, gz - 4, Math.PI / 2)],
       Goal: goals,
     };
-    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest, props };
-  }, [data, built, heroes]);
+    const playhouse = { PlayHouse: [P(gx + 4, gz - 3, 0)] };
+    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest, props, playhouse };
+  }, [data, built, heroes, models]);
 
   return (
     <group>
@@ -298,8 +299,9 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       {heroes.map((h) => (
         <CustomGLBModel key={h.key} url={h.url} position={[h.x, 0, h.z]} rotationY={h.ry} fit={h.fit} onClick={h.key !== 'avanview' && h.key !== 'culture' && onSelect ? () => onSelect(h.key) : undefined} />
       ))}
+      {models.has(PROP_FILES.playhouse) && <GlbProps url={PROP_FILES.playhouse} sets={L.playhouse} fallback={null} />}
       {models.has(PROP_FILES.props) ? <GlbProps sets={L.props} fallback={<ProceduralProps L={L} />} /> : <ProceduralProps L={L} />}
-      {models.has(PROP_FILES.oak) ? <GlbTrees list={L.treesA} fallback={<BlobTrees list={blobList(L.treesA)} />} /> : <BlobTrees list={blobList(L.treesA)} />}
+      {models.has(PROP_FILES.oak) ? <GlbTrees list={models.has(PROP_FILES.park) ? L.treesA.slice(built.extras.trees.length) : L.treesA} park={models.has(PROP_FILES.park) ? L.treesA.slice(0, built.extras.trees.length) : undefined} fallback={<BlobTrees list={blobList(L.treesA)} />} /> : <BlobTrees list={blobList(L.treesA)} />}
       {models.has(PROP_FILES.cards) ? <CardTrees list={L.treesRest} fallback={<BlobTrees list={L.treesRest} />} /> : <BlobTrees list={L.treesRest} />}
       <OuterFill hx={hx} hz={hz} cards={models.has(PROP_FILES.cards)} />
     </group>
