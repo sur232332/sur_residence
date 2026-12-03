@@ -7,12 +7,12 @@ import bpy, bmesh, sys, os, math, random
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_assets as A
-from ai_cars import import_join
+from build_assets import import_join
 
 rng = random.Random(7)
 
 
-def run(raw, height=9.5, crown_w=7.6, hull_tris=700, cards=240):
+def run(raw, height=9.5, crown_w=7.6, hull_tris=700, cards=150):
     A.reset()
     ob = import_join(raw)
     me = ob.data

@@ -227,6 +227,7 @@ const GlbTreesInner: React.FC<{ url: string; list: number[][] }> = ({ url, list 
       if ((pt.mat as THREE.MeshStandardMaterial).alphaMap || (pt.mat as THREE.MeshStandardMaterial).transparent) {
         pt.mat.alphaTest = 0.4; pt.mat.transparent = false; pt.mat.side = THREE.DoubleSide;
       }
+      const leafy = (pt.mat as THREE.MeshStandardMaterial).alphaTest > 0;
       const inst = new THREE.InstancedMesh(pt.geo, pt.mat, list.length);
       list.forEach((t, i) => {
         const h = ((i * 2654435761) >>> 0) / 4294967296;
@@ -235,7 +236,8 @@ const GlbTreesInner: React.FC<{ url: string; list: number[][] }> = ({ url, list 
         const [r, gg, b] = shades[Math.floor(h * 97) % 4];
         inst.setColorAt(i, col.setRGB(r, gg, b));
       });
-      inst.castShadow = true; inst.frustumCulled = false;
+      // alpha leaf cards in the shadow pass = big overdraw on Iris Xe -> only trunks / crown cores cast shadows
+      inst.castShadow = !leafy; inst.frustumCulled = false;
       g.add(inst);
     });
     return g;

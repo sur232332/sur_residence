@@ -194,16 +194,23 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       }
     });
     const cars: CarSpec[] = [];
+    // traffic: per lane (path x direction) evenly spaced cars, ~55-85 m apart, ONE speed per lane so they never
+    // bunch up or drive through each other; colours = white / black / silver / dark blue / dark grey, shuffled
+    const TRAFFIC = ['#f2f2f2', '#1d2024', '#b7bcc4', '#1f3350', '#4a4e55'];
+    let ci = 0;
     data.drive.forEach((flat, pi) => {
       const path = makePath(flat);
-      const n = Math.max(3, Math.round(path.total / 70));
-      for (let i = 0; i < n; i++) {
-        const dir = (i % 2 ? 1 : -1) as 1 | -1;
-        cars.push({
-          x: 0, z: 0, ry: 0, color: CAR_COL[(i + pi) % CAR_COL.length],
-          move: { axis: 'path', dir, v: 3.5 + hash(i, pi) * 2.5, t: hash(i, pi + 4) * path.total, path, lane: 3.4 },
-        });
-      }
+      ([1, -1] as const).forEach((dir, li) => {
+        const n = Math.max(2, Math.floor(path.total / 70));
+        const gap = path.total / n;
+        const v = 4.2 + hash(pi, li + 11) * 1.6;          // m/s, same for every car of this lane
+        const t0 = hash(pi, li + 3) * gap;
+        for (let i = 0; i < n; i++) {
+          const jitter = (hash(i, pi * 7 + li) - 0.5) * gap * 0.3;   // natural, still >= 0.7 gap apart
+          const col = TRAFFIC[Math.floor(hash(ci++, 21) * TRAFFIC.length)];
+          cars.push({ x: 0, z: 0, ry: 0, color: col, move: { axis: 'path', dir, v, t: (t0 + i * gap + jitter + path.total) % path.total, path, lane: 3.4 } });
+        }
+      });
     });
     const nMove = cars.length;
     data.cars.forEach(([x, z, ry, c]) => cars.push({ x, z, ry, color: CAR_COL[c % CAR_COL.length] }));

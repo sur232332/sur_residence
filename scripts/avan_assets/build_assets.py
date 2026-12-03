@@ -264,6 +264,24 @@ def empty(name, loc=(0, 0, 0)):
     return e
 
 
+# shared by ai_tree.py / ai_playground.py: import a glb, keep only meshes, join, apply transforms
+def import_join(path):
+    bpy.ops.import_scene.gltf(filepath=path)
+    ms = [o for o in bpy.data.objects if o.type == "MESH"]
+    for o in list(bpy.data.objects):
+        if o.type != "MESH":
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in ms:
+        mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in ms: o.select_set(True)
+    bpy.context.view_layer.objects.active = ms[0]
+    if len(ms) > 1: bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return ob
+
+
 def tris_of(objs):
     return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.type == "MESH")
 

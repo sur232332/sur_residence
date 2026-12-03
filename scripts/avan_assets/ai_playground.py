@@ -5,7 +5,7 @@ import bpy, bmesh, sys, os, math
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_assets as A
-from ai_cars import import_join
+from build_assets import import_join
 
 
 def run(raw, length=8.0, tris=5000):
