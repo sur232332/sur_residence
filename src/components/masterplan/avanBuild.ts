@@ -204,6 +204,43 @@ export function heroPlacement(data: AvanData, i: number) {
   return { x: cx + ax[0] * um + nx * vm, z: cz + ax[1] * um + nz * vm, ry, len: u1 - u0, depth: v1 - v0, h: floors * 3 };
 }
 
+/**
+ * Auto-Face Nearest Street: guarantees a building's main entrance/storefront (+Z in Three.js,
+ * rotated by `ry` -> world outward normal (sin(ry), cos(ry))) faces the nearest street (`highway=*`),
+ * never a field or backyard. Flips by 180 deg if the current normal points away from the nearest road.
+ */
+export function autoFaceNearestStreet(p: { x: number; z: number; ry: number }, roads: AvanData['r']): number {
+  let bestD2 = Infinity;
+  let nearX = p.x;
+  let nearZ = p.z;
+  const scan = (maxCls: number) => {
+    for (const [cls, , flat] of roads) {
+      if (cls > maxCls) continue;
+      for (let i = 0; i < flat.length - 2; i += 2) {
+        const ax = flat[i], az = flat[i + 1];
+        const bx = flat[i + 2], bz = flat[i + 3];
+        const abx = bx - ax, abz = bz - az;
+        const len2 = abx * abx + abz * abz;
+        if (len2 < 1e-4) continue;
+        const t = Math.max(0, Math.min(1, ((p.x - ax) * abx + (p.z - az) * abz) / len2));
+        const px = ax + abx * t, pz = az + abz * t;
+        const d2 = (px - p.x) * (px - p.x) + (pz - p.z) * (pz - p.z);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          nearX = px;
+          nearZ = pz;
+        }
+      }
+    }
+  };
+  scan(4);
+  if (bestD2 > 140 * 140) scan(5);
+  if (!Number.isFinite(bestD2)) return p.ry;
+  const fx = Math.sin(p.ry), fz = Math.cos(p.ry);
+  const dot = fx * (nearX - p.x) + fz * (nearZ - p.z);
+  return dot < 0 ? p.ry + Math.PI : p.ry;
+}
+
 export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
   const balc = new Buf(), plain = new Buf(), roofs = new Buf(), glass = new Buf(), mosaic = new Buf(), modern = new Buf(), ribbon = new Buf();
   const plinth = new Buf();

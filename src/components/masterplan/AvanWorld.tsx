@@ -4,8 +4,8 @@ import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { loadConfiguredTexture } from '@/utils/pbrTextureLoader';
 import { getWaterNormal } from './materials';
-import { AvanData, buildBuildings, buildGround, buildRoads, heroPlacement, makeFacadeTexture, makeMosaicTexture, makeModernTexture, makePitchTexture, makeRibbonTexture } from './avanBuild';
-import { CardTrees, CustomGLBModel, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
+import { AvanData, autoFaceNearestStreet, buildBuildings, buildGround, buildRoads, heroPlacement, makeFacadeTexture, makeMosaicTexture, makeModernTexture, makePitchTexture, makeRibbonTexture } from './avanBuild';
+import { CardTrees, CustomGLBModel, FitPlace, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
 import { applyFlatZones, elev, FlatZone, loadTerrain, maxElev, minElev, terrainGeometry, terrainReady } from './terrain';
 import { buildGeoPolysGeometry, GeoDistrictLabel, GeoHouseNumber, GeoStreetLabel, loadAvanFromGeoJSON, ParsedAvanGeoJSON } from './avanGeoJson';
 import { generateCourtyardFill } from './courtyardFill';
@@ -164,10 +164,82 @@ const GeoHouseNumbers: React.FC<{ list: GeoHouseNumber[] }> = ({ list }) => {
   );
 };
 
+export interface MasterPoi {
+  x: number;
+  z: number;
+  category: string;
+  name: string;
+}
+
+const POI_BADGE_STYLE: Record<string, string> = {
+  playground: 'border-amber-300/60 bg-amber-950/80 text-amber-100',
+  supermarket: 'border-sky-300/60 bg-sky-950/80 text-sky-100',
+  shop: 'border-emerald-300/60 bg-emerald-950/80 text-emerald-100',
+  school: 'border-indigo-300/60 bg-indigo-950/80 text-indigo-100',
+  kindergarten: 'border-pink-300/60 bg-pink-950/80 text-pink-100',
+  clinic: 'border-rose-300/60 bg-rose-950/80 text-rose-100',
+  pharmacy: 'border-teal-300/60 bg-teal-950/80 text-teal-100',
+  locker: 'border-orange-300/70 bg-orange-950/85 text-orange-100',
+  parking: 'border-slate-300/60 bg-slate-900/85 text-slate-100',
+};
+
+const GeoPoiLabels: React.FC<{ list: MasterPoi[] }> = ({ list }) => {
+  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3 } | null;
+  const [shown, setShown] = useState<number[]>([]);
+  const last = useRef({ t: 0, key: '' });
+  const filtered = useMemo(
+    () =>
+      list.filter(
+        (it) =>
+          POI_BADGE_STYLE[it.category] &&
+          !AMENITIES.some((a) => (a.x - it.x) ** 2 + (a.z - it.z) ** 2 < 20 * 20)
+      ),
+    [list]
+  );
+  useFrame(({ camera, clock }) => {
+    if (clock.elapsedTime - last.current.t < 0.4) return;
+    last.current.t = clock.elapsedTime;
+    const tgt = controls?.target;
+    if (!tgt) return;
+    const dist = camera.position.distanceTo(tgt);
+    let pick: number[] = [];
+    if (dist < 420) {
+      const R = Math.min(280, dist * 0.95);
+      const c: [number, number][] = [];
+      filtered.forEach((it, i) => {
+        const d2 = (it.x - tgt.x) ** 2 + (it.z - tgt.z) ** 2;
+        if (d2 < R * R) c.push([d2, i]);
+      });
+      pick = c.sort((a, b) => a[0] - b[0]).slice(0, 22).map(([, i]) => i);
+    }
+    const key = pick.join(',');
+    if (key !== last.current.key) {
+      last.current.key = key;
+      setShown(pick);
+    }
+  });
+  return (
+    <>
+      {shown.map((i) => {
+        const it = filtered[i];
+        const lift = it.category === 'locker' || it.category === 'parking' ? 4.2 : it.category === 'playground' ? 4.8 : 9.5;
+        return (
+          <Html key={i} position={[it.x, elev(it.x, it.z) + lift, it.z]} center zIndexRange={[7, 0]} style={{ pointerEvents: 'none' }}>
+            <div className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-md backdrop-blur-sm ${POI_BADGE_STYLE[it.category]}`}>
+              {it.name}
+            </div>
+          </Html>
+        );
+      })}
+    </>
+  );
+};
+
 const KEEP_H = new Set<string>(['shopping', 'hospital', 'sports', 'culture', 'shop']);
 
-const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; satellite: boolean; twilight: boolean; onSelect?: (id: string) => void }> = ({
+const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; pois: MasterPoi[]; models: Set<string>; satellite: boolean; twilight: boolean; onSelect?: (id: string) => void }> = ({
   parsed,
+  pois,
   models,
   satellite,
   twilight,
@@ -175,24 +247,26 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
 }) => {
   const { data, heroIndexMap, streetLabels, houseNumbers, districtLabels, greenPolys, playgroundPolys, pitchPolys } = parsed;
 
-  // Auto-fit Blender .glb hero models strictly onto their REAL GeoJSON polygons (center, real size, real long-edge rotation)
+  // Auto-fit Blender .glb hero models strictly onto their REAL GeoJSON polygons + Auto-Face Nearest Street
   const heroes = useMemo(() => {
     return (Object.keys(HERO_FILES) as HeroKey[])
       .filter((k) => heroIndexMap[k] !== undefined && models.has(HERO_FILES[k]))
       .map((k) => {
         const idx = heroIndexMap[k];
         const p = heroPlacement(data, idx);
+        const ry = autoFaceNearestStreet(p, data.r);
         return {
           key: k,
           i: idx,
           url: HERO_FILES[k],
           ...p,
+          ry,
           fit: { len: p.len, depth: p.depth, h: KEEP_H.has(k) ? undefined : p.h },
         };
       });
   }, [data, heroIndexMap, models]);
 
-  // Typical 7-10 storey rectangular apartment blocks -> instanced residential_tuff.glb fitted per real OSM polygon
+  // Typical 7-10 storey rectangular apartment blocks -> instanced residential_tuff.glb fitted per real OSM polygon + Auto-Face Nearest Street
   const blocks = useMemo(() => {
     if (!models.has(PROP_FILES.residential)) return [];
     const taken = new Set(heroes.map((h) => h.i));
@@ -204,15 +278,31 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
       let A = 0; const n = f.length / 2;
       for (let a = 0; a < n; a++) { const b = (a + 1) % n; A += f[a * 2] * f[b * 2 + 1] - f[b * 2] * f[a * 2 + 1]; }
       if (Math.abs(A) / 2 / (p.len * p.depth) < 0.8) return;
+      const ry = autoFaceNearestStreet(p, data.r);
       const segs = Math.max(1, Math.round(p.len / 24)), sl = p.len / segs;
-      const ux = Math.cos(p.ry), uz = -Math.sin(p.ry);
+      const ux = Math.cos(ry), uz = -Math.sin(ry);
       for (let s = 0; s < segs; s++) {
         const o = (s - (segs - 1) / 2) * sl;
-        out.push({ ...p, x: p.x + ux * o, z: p.z + uz * o, len: sl, i });
+        out.push({ ...p, ry, x: p.x + ux * o, z: p.z + uz * o, len: sl, i });
       }
     });
     return out;
   }, [data, models, heroes]);
+
+  // Instanced 3D playground equipment on all verified 2GIS + OSM playgrounds from avan_poi_master.geojson
+  const playgroundInstances = useMemo<FitPlace[]>(() => {
+    if (!models.has(PROP_FILES.playhouse)) return [];
+    return pois
+      .filter((p) => p.category === 'playground')
+      .map((p, idx) => ({
+        x: p.x,
+        z: p.z,
+        ry: autoFaceNearestStreet({ x: p.x, z: p.z, ry: (idx * 1.1) % (Math.PI * 2) }, data.r),
+        len: 5.5,
+        depth: 4.5,
+        h: 3.2,
+      }));
+  }, [pois, models, data.r]);
 
   const built = useMemo(() => {
     const b = buildBuildings(data, new Set([...heroes.map((h) => h.i), ...blocks.map((p) => p.i)]));
@@ -286,6 +376,16 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
     });
     const nMove = cars.length;
     data.cars.forEach(([x, z, ry, c]) => cars.push({ x, z, ry, color: CAR_COL[c % CAR_COL.length] }));
+    // Front 40-space parking lot in front of Marshal Babajanyan 18/13 (two neat rows between 18/13 and street)
+    for (let row = 0; row < 2; row++) {
+      const pz = row === 0 ? -253.5 : -262.0;
+      const ry = row === 0 ? Math.PI : 0;
+      for (let slot = 0; slot < 16; slot++) {
+        if (hash(slot, row * 19 + 7) < 0.25) continue; // leave ~25% empty spaces naturally
+        const px = 581.5 + slot * 3.05;
+        cars.push({ x: px, z: pz, ry, color: CAR_COL[(slot * 3 + row * 5) % CAR_COL.length] });
+      }
+    }
 
     const treesA = data.treeA.slice(0, 320);
     const treesRest = [...built.fill.trees.map(([x, z, s]) => [x, z, s * 4.6])];
@@ -358,9 +458,19 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
         );
       })}
 
+      {playgroundInstances.length > 0 && (
+        <FittedInstances
+          url={PROP_FILES.playhouse}
+          places={playgroundInstances}
+          twilight={twilight}
+          fallback={null}
+        />
+      )}
+
       <GeoDistrictLabels list={districtLabels} />
       <GeoStreetLabels list={streetLabels} />
       <GeoHouseNumbers list={houseNumbers} />
+      <GeoPoiLabels list={pois} />
 
       {models.has(PROP_FILES.props) && <GlbProps sets={L.props} fallback={null} />}
       {models.has(PROP_FILES.oak)
@@ -380,6 +490,7 @@ export const AvanWorld: React.FC<{ satellite?: boolean; twilight?: boolean; onRe
   onSelect,
 }) => {
   const [parsed, setParsed] = useState<ParsedAvanGeoJSON | null>(null);
+  const [pois, setPois] = useState<MasterPoi[]>([]);
   const models = useModelAvailability();
 
   useEffect(() => {
@@ -387,8 +498,11 @@ export const AvanWorld: React.FC<{ satellite?: boolean; twilight?: boolean; onRe
     Promise.all([
       loadAvanFromGeoJSON('/data/avan_full_map.geojson'),
       loadTerrain('/data/avan_dem.json').catch((e) => console.warn('[Avan] DEM missing, flat ground', e)),
+      fetch('/data/avan_poi_master.geojson')
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ])
-      .then(([res]) => {
+      .then(([res, , poiFc]) => {
         if (!live) return;
         // Level real hero building footprints smoothly on DEM terrain
         const zones: FlatZone[] = Object.values(res.heroIndexMap).map((idx) => {
@@ -396,6 +510,17 @@ export const AvanWorld: React.FC<{ satellite?: boolean; twilight?: boolean; onRe
           return { x: p.x, z: p.z, hx: p.len / 2 + 6, hz: p.depth / 2 + 6, ry: p.ry, margin: 16 };
         });
         applyFlatZones(zones);
+        if (poiFc && Array.isArray(poiFc.features)) {
+          const list: MasterPoi[] = poiFc.features
+            .map((f: any) => ({
+              x: Number(f.properties?.x),
+              z: Number(f.properties?.z),
+              category: String(f.properties?.category || ''),
+              name: String(f.properties?.name || ''),
+            }))
+            .filter((p: MasterPoi) => Number.isFinite(p.x) && Number.isFinite(p.z) && p.name);
+          setPois(list);
+        }
         setParsed(res);
       })
       .catch((e) => console.error('[Avan] GeoJSON load error', e));
@@ -407,5 +532,5 @@ export const AvanWorld: React.FC<{ satellite?: boolean; twilight?: boolean; onRe
   }, [parsed, models, onReady]);
 
   if (!parsed || !models) return null;
-  return <AvanInner parsed={parsed} models={models} satellite={satellite} twilight={twilight} onSelect={onSelect} />;
+  return <AvanInner parsed={parsed} pois={pois} models={models} satellite={satellite} twilight={twilight} onSelect={onSelect} />;
 };

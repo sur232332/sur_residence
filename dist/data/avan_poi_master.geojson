@@ -1,0 +1,1679 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ (2GIS)",
+        "source": "2gis_verified",
+        "x": 8.08,
+        "z": -648.24,
+        "verified": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.571095,
+          40.223833
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ (2GIS)",
+        "source": "2gis_verified",
+        "x": 51.43,
+        "z": -506.43,
+        "verified": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.571605,
+          40.222557
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ (2GIS)",
+        "source": "2gis_verified",
+        "x": 145.18,
+        "z": -723.81,
+        "verified": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.572708,
+          40.224513
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ (2GIS)",
+        "source": "2gis_verified",
+        "x": 248.89,
+        "z": -387.63,
+        "verified": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.573928,
+          40.221488
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ (2GIS)",
+        "source": "2gis_verified",
+        "x": -711.3,
+        "z": 680.69,
+        "verified": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.562632,
+          40.211875
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "sports",
+        "name": "Gold's Gym (1-ին հարկ)",
+        "source": "2gis_verified",
+        "x": 590.77,
+        "z": -232.82,
+        "address": "Մարշալ Բաբաջանյան 18/13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57795,
+          40.220095
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "culture",
+        "name": "Ավանի մշակույթի տուն (2-րդ հարկ)",
+        "source": "2gis_verified",
+        "x": 618.82,
+        "z": -232.82,
+        "address": "Մարշալ Բաբաջանյան 18/13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57828,
+          40.220095
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "locker",
+        "name": "Globbing լոքեր (18/13 հետևի մուտք)",
+        "source": "2gis_verified",
+        "x": 603.52,
+        "z": -216.71,
+        "address": "Մարշալ Բաբաջանյան 18/13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.5781,
+          40.21995
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "parking",
+        "name": "Կայանատեղի (40 տեղ · 18/13)",
+        "source": "2gis_verified",
+        "x": 603.52,
+        "z": -262.27,
+        "capacity": 40
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.5781,
+          40.22036
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "name": "Խանութ · Բաբաջանյան 18/13",
+        "source": "2gis_verified",
+        "x": 611.17,
+        "z": -198.26,
+        "osm_id": 948242891
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57819,
+          40.219784
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Դպրոց",
+        "source": "osm_local",
+        "x": -331.72,
+        "z": 820.79,
+        "osm_id": 132995732
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.567098,
+          40.210614
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Դպրոց",
+        "source": "osm_local",
+        "x": -142.25,
+        "z": 953.74,
+        "osm_id": 132995747
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.569327,
+          40.209418
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "supermarket",
+        "name": "Երևան Սիթի",
+        "source": "osm_local",
+        "x": 877.1,
+        "z": 29.77,
+        "osm_id": 133135564
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.581318,
+          40.217732
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "kindergarten",
+        "name": "Մանկապարտեզ",
+        "source": "osm_local",
+        "x": 413.74,
+        "z": 136.75,
+        "osm_id": 133341814
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.575867,
+          40.21677
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Երևանի Ներսես Մեծի անվան թիվ 124 հիմնական դպրոց",
+        "source": "osm_local",
+        "x": -555.45,
+        "z": -41.06,
+        "osm_id": 133345044
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.564465,
+          40.21837
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Դպրոց",
+        "source": "osm_local",
+        "x": -598.53,
+        "z": -122.16,
+        "osm_id": 133345474
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.563959,
+          40.219099
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Դպրոց",
+        "source": "osm_local",
+        "x": -516.97,
+        "z": -107.88,
+        "osm_id": 133345476
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.564918,
+          40.218971
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Թիվ 124 Դպրոց",
+        "source": "osm_local",
+        "x": -560.91,
+        "z": -140.36,
+        "osm_id": 133345478
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.564401,
+          40.219263
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Դպրոց",
+        "source": "osm_local",
+        "x": -480.66,
+        "z": -129.99,
+        "osm_id": 133345755
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.565345,
+          40.21917
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "clinic",
+        "name": "«Ավան» հոգեկան առողջության կենտրոն",
+        "source": "osm_local",
+        "x": -285.81,
+        "z": -98.86,
+        "osm_id": 133345757
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.567638,
+          40.21889
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Դպրոց",
+        "source": "osm_local",
+        "x": -398.95,
+        "z": -78.4,
+        "osm_id": 133345760
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.566307,
+          40.218705
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "clinic",
+        "name": "Պոլիկլինիկա",
+        "source": "osm_local",
+        "x": -873.17,
+        "z": -886.45,
+        "osm_id": 133346677
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.560728,
+          40.225977
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "kindergarten",
+        "name": "Մանկապարտեզ",
+        "source": "osm_local",
+        "x": 282.65,
+        "z": -471.21,
+        "osm_id": 136322961
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.574325,
+          40.22224
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "kindergarten",
+        "name": "Մանկապարտեզ",
+        "source": "osm_local",
+        "x": -63.0,
+        "z": -451.42,
+        "osm_id": 136322962
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.570259,
+          40.222062
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 1016.29,
+        "z": 517.66,
+        "osm_id": 137936434
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.582956,
+          40.213342
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 662.94,
+        "z": 805.88,
+        "osm_id": 167990481
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.578799,
+          40.210749
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 1067.25,
+        "z": 241.27,
+        "osm_id": 167990565
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.583556,
+          40.215829
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 862.14,
+        "z": 560.55,
+        "osm_id": 173927266
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.581142,
+          40.212956
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 1163.17,
+        "z": 359.96,
+        "osm_id": 188442712
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.584684,
+          40.214761
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 90.37,
+        "z": -432.98,
+        "osm_id": 221735701
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.572063,
+          40.221896
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "supermarket",
+        "name": "Yerevan City",
+        "source": "osm_local",
+        "x": 130.18,
+        "z": -477.11,
+        "osm_id": 221802353
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.572531,
+          40.222293
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pharmacy",
+        "name": "Ալֆա Ֆարմ",
+        "source": "osm_local",
+        "x": 163.35,
+        "z": -398.38,
+        "osm_id": 221894046
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.572922,
+          40.221585
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pharmacy",
+        "name": "Esculap",
+        "source": "osm_local",
+        "x": 146.14,
+        "z": -453.28,
+        "osm_id": 221894047
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.572719,
+          40.222079
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1115.83,
+        "z": -358.29,
+        "osm_id": 272094852
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.557873,
+          40.221224
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1200.43,
+        "z": -370.13,
+        "osm_id": 272094855
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.556878,
+          40.221331
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1170.06,
+        "z": -261.44,
+        "osm_id": 272094856
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.557235,
+          40.220353
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1092.24,
+        "z": -263.83,
+        "osm_id": 272094858
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.55815,
+          40.220374
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 208.71,
+        "z": -295.36,
+        "osm_id": 306397637
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.573455,
+          40.220658
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 688.35,
+        "z": 89.93,
+        "osm_id": 338704153
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.579098,
+          40.217191
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 748.34,
+        "z": 69.21,
+        "osm_id": 338704154
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.579804,
+          40.217377
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 869.07,
+        "z": 441.03,
+        "osm_id": 342970397
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.581224,
+          40.214032
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 977.74,
+        "z": 550.64,
+        "osm_id": 342976413
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.582503,
+          40.213045
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -716.55,
+        "z": 684.16,
+        "osm_id": 440252140
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.56257,
+          40.211844
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 356.46,
+        "z": 923.74,
+        "osm_id": 444566091
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.575193,
+          40.209688
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 387.68,
+        "z": 912.96,
+        "osm_id": 444566092
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.575561,
+          40.209785
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 767.83,
+        "z": 1360.8,
+        "osm_id": 444570312
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.580033,
+          40.205755
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "kindergarten",
+        "name": "Երևանի թիվ 51 մանկապարտեզ",
+        "source": "osm_local",
+        "x": -377.98,
+        "z": 927.39,
+        "osm_id": 444856976
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.566553,
+          40.209655
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": -898.35,
+        "z": 1262.32,
+        "osm_id": 444866380
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.560432,
+          40.206641
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -577.62,
+        "z": 220.68,
+        "osm_id": 445011032
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.564205,
+          40.216014
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 41.62,
+        "z": 1208.37,
+        "osm_id": 448976177
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57149,
+          40.207127
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": -325.18,
+        "z": 896.06,
+        "osm_id": 454742401
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.567175,
+          40.209937
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 1159.27,
+        "z": -317.95,
+        "osm_id": 454816742
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.584638,
+          40.220861
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -696.64,
+        "z": -766.6,
+        "osm_id": 454830100
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.562804,
+          40.224898
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 600.25,
+        "z": 169.31,
+        "osm_id": 455068718
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.578061,
+          40.216476
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 847.01,
+        "z": -179.2,
+        "osm_id": 455094769
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.580965,
+          40.219612
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": -608.89,
+        "z": 368.35,
+        "osm_id": 455229695
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.563837,
+          40.214686
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 248.93,
+        "z": 63.15,
+        "osm_id": 455229696
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.573929,
+          40.217432
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 371.95,
+        "z": 62.85,
+        "osm_id": 455466217
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.575376,
+          40.217434
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -385.53,
+        "z": 32.73,
+        "osm_id": 455466218
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.566465,
+          40.217706
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "school",
+        "name": "Առինջի Կ.Ծառուկյանի անվան միջնակարգ դպրոց",
+        "source": "osm_local",
+        "x": -80.76,
+        "z": -1438.63,
+        "osm_id": 462867953
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57005,
+          40.230945
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -51.02,
+        "z": -629.68,
+        "osm_id": 467733752
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.5704,
+          40.223666
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 306.95,
+        "z": -289.57,
+        "osm_id": 467741596
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.574611,
+          40.220606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "clinic",
+        "name": "Ավանգարդ Բժշկական Կենտրոն",
+        "source": "osm_local",
+        "x": -653.47,
+        "z": -4.38,
+        "osm_id": 475229630
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.563312,
+          40.218039
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 526.23,
+        "z": -144.67,
+        "osm_id": 475432646
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.577191,
+          40.219302
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 533.61,
+        "z": -246.3,
+        "osm_id": 475438380
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.577278,
+          40.220216
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 758.82,
+        "z": 743.65,
+        "osm_id": 475580768
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.579927,
+          40.211309
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 763.28,
+        "z": 698.08,
+        "osm_id": 475580770
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57998,
+          40.211719
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 806.8,
+        "z": 688.75,
+        "osm_id": 475589903
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.580492,
+          40.211802
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1329.91,
+        "z": -331.82,
+        "osm_id": 475605311
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.555354,
+          40.220986
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1250.88,
+        "z": -333.98,
+        "osm_id": 475605312
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.556284,
+          40.221005
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 216.16,
+        "z": -69.62,
+        "osm_id": 475658944
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.573543,
+          40.218626
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 236.28,
+        "z": -107.08,
+        "osm_id": 475658947
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57378,
+          40.218964
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 291.29,
+        "z": -196.17,
+        "osm_id": 475658964
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.574427,
+          40.219765
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 1169.45,
+        "z": 448.75,
+        "osm_id": 475683356
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.584758,
+          40.213962
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 1016.22,
+        "z": -97.48,
+        "osm_id": 486960406
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.582955,
+          40.218877
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": -656.09,
+        "z": -184.73,
+        "osm_id": 487764966
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.563282,
+          40.219662
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": -650.57,
+        "z": 342.35,
+        "osm_id": 497233667
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.563346,
+          40.21492
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 915.03,
+        "z": 89.47,
+        "osm_id": 532257479
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.581765,
+          40.217195
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 1137.28,
+        "z": 483.27,
+        "osm_id": 534311558
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.584379,
+          40.213651
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "park",
+        "name": "Պուրակ",
+        "source": "osm_local",
+        "x": 760.15,
+        "z": 632.66,
+        "osm_id": 534320106
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.579943,
+          40.212307
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1293.23,
+        "z": -464.09,
+        "osm_id": 538525431
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.555786,
+          40.222176
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1364.44,
+        "z": -462.73,
+        "osm_id": 538525432
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.554948,
+          40.222164
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 89.22,
+        "z": -350.34,
+        "osm_id": 593924089
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.57205,
+          40.221152
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 415.6,
+        "z": -45.51,
+        "osm_id": 1075361572
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.575889,
+          40.218409
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": -991.44,
+        "z": 825.33,
+        "osm_id": 1167601664
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.559336,
+          40.210574
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1190.49,
+        "z": -328.51,
+        "osm_id": 1329573156
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.556995,
+          40.220956
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -1329.51,
+        "z": -225.82,
+        "osm_id": 1329573163
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.555359,
+          40.220032
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": -507.19,
+        "z": 1364.1,
+        "osm_id": 1553473040
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.565033,
+          40.205725
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": -137.59,
+        "z": 1425.19,
+        "osm_id": 1553473042
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.569381,
+          40.205176
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": -144.63,
+        "z": 1436.81,
+        "osm_id": 1553473043
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.569299,
+          40.205071
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": -425.55,
+        "z": 1226.85,
+        "osm_id": 1553473060
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.565994,
+          40.20696
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "playground",
+        "name": "Խաղահրապարակ",
+        "source": "osm_local",
+        "x": 430.2,
+        "z": -735.76,
+        "osm_id": 1554256397
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.576061,
+          40.224621
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "pitch",
+        "name": "Սպորտային դաշտ",
+        "source": "osm_local",
+        "x": 20.19,
+        "z": 1035.4,
+        "osm_id": 1585021132
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.571238,
+          40.208683
+        ]
+      }
+    }
+  ]
+}
