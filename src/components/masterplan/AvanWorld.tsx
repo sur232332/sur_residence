@@ -1,16 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
-import { useGLTF } from '@react-three/drei';
 import { loadConfiguredTexture } from '@/utils/pbrTextureLoader';
 import { getCityMaterials, getWaterNormal } from './materials';
 import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AvanData, BUILDING_AMENITY, buildBuildings, buildExtras, buildGround, buildRoads, heroIndices, heroPlacement, makeFacadeTexture, makePitchTexture, makeMosaicTexture, makeModernTexture, makeBasketballTexture, makeTennisTexture, makeRibbonTexture } from './avanBuild';
-import { CustomGLBModel, FittedInstances, GlbCarFleet, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, useModelAvailability } from './hybrid';
+import { CardTrees, CustomGLBModel, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
 import { CAR_COL, CarFleet, CarSpec, G, Inst, M, Place, makePath } from './StreetProps';
 
-const MODEL_URL = '/models/noerling/noerling_masterplan.glb';
-const DRACO_PATH = '/draco/';
 
 const hash = (i: number, s = 0) => {
   let h = (i * 2654435761 + s * 40503) >>> 0;
@@ -55,66 +52,6 @@ function glassTexture() {
   return t;
 }
 
-// ───────────── real tree meshes from the baked Noerling glb (instanced) ─────────────
-const RealTrees: React.FC<{ list: number[][] }> = ({ list }) => {
-  const { scene } = useGLTF(MODEL_URL, DRACO_PATH);
-  const group = useMemo(() => {
-    scene.updateMatrixWorld(true);
-    const seen = new Map<string, THREE.Object3D>();
-    scene.traverse((o) => {
-      if (!/^Tree_\d+/.test(o.name)) return;
-      const hold: THREE.Mesh[] = [];
-      o.traverse((c) => { if ((c as THREE.Mesh).isMesh) hold.push(c as THREE.Mesh); });
-      if (hold.length && !seen.has(hold[0].geometry.uuid)) seen.set(hold[0].geometry.uuid, o);
-    });
-    const templ = [...seen.values()].slice(0, 3);
-    const g = new THREE.Group();
-    if (!templ.length) return g;
-    const shades = [[1, 1, 1], [0.86, 1, 0.78], [1.1, 1.02, 0.82], [0.78, 0.94, 0.9]];
-    const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), Mx = new THREE.Matrix4();
-    const col = new THREE.Color();
-    templ.forEach((node, kind) => {
-      const mine = list.map((t, i) => ({ t, i })).filter(({ t }) => (t[3] | 0) % templ.length === kind);
-      if (!mine.length) return;
-      const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-      node.matrixWorld.decompose(p, q, sc);
-      const inv = node.matrixWorld.clone().invert();
-      const baseS = sc.x;
-      node.traverse((c) => {
-        const m = c as THREE.Mesh;
-        if (!m.isMesh || Array.isArray(m.material)) return;
-        const mat = (m.material as THREE.MeshStandardMaterial).clone();
-        if (/Maple|Cypress/i.test(mat.name)) {
-          mat.alphaTest = 0.4; mat.transparent = false; mat.depthWrite = true; mat.side = THREE.DoubleSide;
-          if (/_green/i.test(mat.name)) mat.color.setRGB(0.42, 0.78, 0.3);
-          else if (/Maple1_MZRT_b/i.test(mat.name)) mat.color.setRGB(0.95, 0.72, 0.38);
-          else if (/Cypress_2_sided/i.test(mat.name)) mat.color.setRGB(0.75, 0.95, 0.7);
-        }
-        const rel = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
-        const inst = new THREE.InstancedMesh(m.geometry, mat, mine.length);
-        mine.forEach(({ t, i }, n) => {
-          const k = t[2] * baseS;
-          T.makeTranslation(t[0], 0, t[1]);
-          R.makeRotationY(hash(i, 7) * Math.PI * 2);
-          S.makeScale(k, k, k);
-          Mx.copy(T).multiply(R).multiply(S).multiply(rel);
-          inst.setMatrixAt(n, Mx);
-          const [r, gg, b] = shades[Math.floor(hash(i, 9) * shades.length)];
-          const br = 0.92 + hash(i, 11) * 0.16;
-          inst.setColorAt(n, col.setRGB(r * br, gg * br, b * br));
-        });
-        inst.instanceMatrix.needsUpdate = true;
-        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-        inst.frustumCulled = false;
-        inst.castShadow = true;
-        g.add(inst);
-      });
-    });
-    return g;
-  }, [scene, list]);
-  return <primitive object={group} />;
-};
-
 // ───────────── cheap blob trees (trunk + low-poly crown) ─────────────
 const trunkGeo = new THREE.CylinderGeometry(0.18, 0.26, 1, 5).translate(0, 0.5, 0);
 const crownGeo = new THREE.SphereGeometry(1, 7, 5);
@@ -138,7 +75,7 @@ const BlobTrees: React.FC<{ list: number[][]; shadow?: boolean }> = ({ list, sha
 const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const houseMat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
 const OUTER = ['#d9a58a', '#e3c4a0', '#eee8dc', '#cf9a7e', '#dcc7a6', '#e0b08f', '#a79f93'];
-const OuterFill: React.FC<{ hx: number; hz: number }> = ({ hx, hz }) => {
+const OuterFill: React.FC<{ hx: number; hz: number; cards: boolean }> = ({ hx, hz, cards }) => {
   const { houses, trees } = useMemo(() => {
     const houses: Place[] = [], trees: number[][] = [];
     const R = 3000, step = 52;
@@ -162,7 +99,7 @@ const OuterFill: React.FC<{ hx: number; hz: number }> = ({ hx, hz }) => {
   return (
     <>
       <Inst geo={unitBox} mat={houseMat} items={houses} />
-      <BlobTrees list={trees} />
+      {cards ? <CardTrees list={trees} fallback={<BlobTrees list={trees} />} /> : <BlobTrees list={trees} />}
     </>
   );
 };
@@ -207,9 +144,9 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
     return out;
   }, [data, models, heroes]);
   const built = useMemo(() => {
-    const b = buildBuildings(data, new Set([...heroes.map((h) => h.i), ...blocks.map((p) => p.i)])), roads = buildRoads(data), extras = buildExtras(data);
+    const b = buildBuildings(data, new Set([...heroes.map((h) => h.i), ...blocks.map((p) => p.i)])), roads = buildRoads(data), extras = buildExtras(data, models.has(PROP_FILES.props));
     return { b, roads, extras };
-  }, [data, heroes, blocks]);
+  }, [data, heroes, blocks, models]);
 
   const mats = useMemo(() => {
     const fb = makeFacadeTexture(true), fp = makeFacadeTexture(false);
@@ -307,7 +244,26 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       const w = Math.min(bl * (id === 'sports' ? 0.85 : 0.7), id === 'sports' ? 30 : 16);
       signs.push({ x: (flat[best * 2] + flat[j * 2]) / 2 + nx * 0.4, y: h - w / 8 - 0.3, z: (flat[best * 2 + 1] + flat[j * 2 + 1]) / 2 + nz * 0.4, ry: Math.atan2(nx, nz), w, kind: id });
     });
-    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest };
+    // courtyard_props.glb placements (same spots as the procedural props they replace)
+    const P = (x: number, z: number, ry: number): PropPlace => ({ x, z, ry });
+    const lampsAll = [...data.lamps, ...built.extras.lamps];
+    const [px, pz] = data.park, [gx, gz] = data.play;
+    const parkBenches = Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * 2 * Math.PI + Math.PI / 8;
+      return P(px + Math.cos(a) * 7.9, pz + Math.sin(a) * 7.9, -a + Math.PI / 2);
+    });
+    const goals: PropPlace[] = [];
+    data.pitch.forEach(([x, z, ry]) => [-1, 1].forEach((sg) => goals.push(P(x + sg * 12.2 * Math.sin(ry), z + sg * 12.2 * Math.cos(ry), ry + (sg > 0 ? Math.PI : 0)))));
+    const props: Record<string, PropPlace[]> = {
+      Bench: [...data.benches.map(([x, z, ry]) => P(x, z, ry)), ...parkBenches],
+      Lamp: lampsAll.map(([x, z, ry]) => P(x, z, ry)),
+      BusShelter: data.bus.map(([x, z, ry]) => P(x, z, ry)),
+      Fountain: [P(px, pz, 0)],
+      Swing: [P(gx - 6, gz - 5, 0)],
+      Slide: [P(gx + 2, gz - 4, Math.PI / 2)],
+      Goal: goals,
+    };
+    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest, props };
   }, [data, built, heroes]);
 
   return (
@@ -335,23 +291,17 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       {L.pitchGeo && <mesh geometry={L.pitchGeo} material={mats.pitch} receiveShadow />}
       {L.signs.map((sg) => <SignBoard key={sg.kind} {...sg} />)}
       <ZebraStripes items={L.zebra} mat={mats.zebra} />
-      {models.has(PROP_FILES.car)
+      {models.has(PROP_FILES.sedan) && models.has(PROP_FILES.suv)
         ? <GlbCarFleet cars={L.cars} nMove={L.nMove} fallback={<CarFleet cars={L.cars} nMove={L.nMove} />} />
         : <CarFleet cars={L.cars} nMove={L.nMove} />}
       {blocks.length > 0 && <FittedInstances url={PROP_FILES.residential} places={blocks} fallback={<BlocksFallback data={data} keep={[...new Set(blocks.map((p) => p.i))]} mats={mats} />} />}
       {heroes.map((h) => (
         <CustomGLBModel key={h.key} url={h.url} position={[h.x, 0, h.z]} rotationY={h.ry} fit={h.fit} onClick={h.key !== 'avanview' && onSelect ? () => onSelect(h.key) : undefined} />
       ))}
-      <Inst geo={G.lampPole} mat={M.wood} items={L.lampPole} />
-      <Inst geo={G.lampHead} mat={M.glow} items={L.lampHead} />
-      <Inst geo={G.busMetal} mat={M.wood} items={L.bus} />
-      <Inst geo={G.busGlass} mat={M.paneGlass} items={L.bus.map((b) => ({ ...b, color: undefined }))} />
-      <Inst geo={G.busBench} mat={M.wood} items={L.bus.map((b) => ({ ...b, color: '#8a5a3a' }))} />
-      <Inst geo={G.benchWood} mat={M.wood} items={L.benchW} />
-      <Inst geo={G.benchLegs} mat={M.concrete} items={L.benchL} />
-      {models.has(PROP_FILES.tree) ? <GlbTrees list={L.treesA} fallback={<RealTreesSafe list={L.treesA} />} /> : <RealTreesSafe list={L.treesA} />}
-      <BlobTrees list={L.treesRest} />
-      <OuterFill hx={hx} hz={hz} />
+      {models.has(PROP_FILES.props) ? <GlbProps sets={L.props} fallback={<ProceduralProps L={L} />} /> : <ProceduralProps L={L} />}
+      {models.has(PROP_FILES.oak) ? <GlbTrees list={L.treesA} fallback={<BlobTrees list={blobList(L.treesA)} />} /> : <BlobTrees list={blobList(L.treesA)} />}
+      {models.has(PROP_FILES.cards) ? <CardTrees list={L.treesRest} fallback={<BlobTrees list={L.treesRest} />} /> : <BlobTrees list={L.treesRest} />}
+      <OuterFill hx={hx} hz={hz} cards={models.has(PROP_FILES.cards)} />
     </group>
   );
 };
@@ -407,18 +357,18 @@ const BlocksFallback: React.FC<{ data: AvanData; keep: number[]; mats: Record<st
 const stripeGeo = new THREE.BoxGeometry(0.5, 0.02, 3.2);
 const ZebraStripes: React.FC<{ items: Place[]; mat: THREE.Material }> = ({ items, mat }) => <Inst geo={stripeGeo} mat={mat} items={items} />;
 
-class Boundary extends React.Component<{ fallback: React.ReactNode; children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(e: unknown) { console.warn('[Avan] tree models unavailable, using simple trees', e); }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
-const RealTreesSafe: React.FC<{ list: number[][] }> = ({ list }) => (
-  <Boundary fallback={<BlobTrees list={list.map(([x, z, s]) => [x, z, s * 4.6])} />}>
-    <React.Suspense fallback={null}>
-      <RealTrees list={list} />
-    </React.Suspense>
-  </Boundary>
+const blobList = (list: number[][]) => list.map(([x, z, s]) => [x, z, s * 4.6]);
+/** fallback when courtyard_props.glb is missing: the old procedural lamps / bus stops / benches */
+const ProceduralProps: React.FC<{ L: { lampPole: Place[]; lampHead: Place[]; bus: Place[]; benchW: Place[]; benchL: Place[] } }> = ({ L }) => (
+  <>
+    <Inst geo={G.lampPole} mat={M.wood} items={L.lampPole} />
+    <Inst geo={G.lampHead} mat={M.glow} items={L.lampHead} />
+    <Inst geo={G.busMetal} mat={M.wood} items={L.bus} />
+    <Inst geo={G.busGlass} mat={M.paneGlass} items={L.bus.map((b) => ({ ...b, color: undefined }))} />
+    <Inst geo={G.busBench} mat={M.wood} items={L.bus.map((b) => ({ ...b, color: '#8a5a3a' }))} />
+    <Inst geo={G.benchWood} mat={M.wood} items={L.benchW} />
+    <Inst geo={G.benchLegs} mat={M.concrete} items={L.benchL} />
+  </>
 );
 
 export const AvanWorld: React.FC<{ onReady?: () => void; onSelect?: (id: string) => void }> = ({ onReady, onSelect }) => {

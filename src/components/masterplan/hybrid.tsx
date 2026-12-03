@@ -5,10 +5,11 @@ import { useGLTF } from '@react-three/drei';
 import { CarSpec, samplePath } from './StreetProps';
 
 /**
- * Hybrid map: procedural OSM base + Draco-compressed Blender hero models from public/models/.
+ * Hybrid map: procedural OSM base + original Blender models from public/models/ (plain .glb, 1K PBR, NO Draco:
+ * no decoder download / decode stall on Intel Iris Xe). Built by scripts/avan_assets/build_assets.py.
  * A model is used only if its file really exists; otherwise the procedural version stays (never crashes).
  */
-export const DRACO_PATH = '/draco/';
+const useModel = (url: string) => useGLTF(url, false);
 export const HERO_FILES = {
   shopping: '/models/yerevan_city.glb',
   avanview: '/models/avan_view.glb',
@@ -17,7 +18,11 @@ export const HERO_FILES = {
   daycare: '/models/daycare.glb',
   sports: '/models/golds_gym.glb',
 } as const;
-export const PROP_FILES = { car: '/models/car.glb', tree: '/models/tree.glb', residential: '/models/residential_tuff.glb' } as const;
+export const PROP_FILES = {
+  sedan: '/models/car_sedan.glb', suv: '/models/car_suv.glb',
+  oak: '/models/tree_oak.glb', poplar: '/models/tree_poplar.glb', cards: '/models/tree_cards.glb',
+  residential: '/models/residential_tuff.glb', props: '/models/courtyard_props.glb',
+} as const;
 export type HeroKey = keyof typeof HERO_FILES;
 
 /** HEAD-check every model once. Vite/SPA hosts answer missing files with index.html, so html = missing. */
@@ -92,7 +97,7 @@ export function fitMatrix(root: THREE.Object3D, fit?: FitBox) {
 }
 
 const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, onClick }) => {
-  const { scene } = useGLTF(url, DRACO_PATH);
+  const { scene } = useModel(url);
   const obj = useMemo(() => {
     const c = scene.clone(true);
     prepare(c);
@@ -111,7 +116,7 @@ const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, onCli
     </group>
   );
 };
-/** Reusable safe .glb loader: Draco, shadows, env tuning, error-boundary fallback */
+/** Reusable safe .glb loader: shadows, env tuning, error-boundary fallback */
 export const CustomGLBModel: React.FC<GLBProps & { fallback?: React.ReactNode }> = ({ fallback = null, ...p }) => (
   <Boundary fallback={fallback} name={p.url}>
     <Suspense fallback={fallback}>
@@ -137,9 +142,9 @@ function partsOf(root: THREE.Object3D) {
   return parts;
 }
 
-/** car.glb -> one InstancedMesh per part, same parking + driving logic as the procedural fleet */
-const GlbFleetInner: React.FC<{ cars: CarSpec[]; nMove: number }> = ({ cars, nMove }) => {
-  const { scene } = useGLTF(PROP_FILES.car, DRACO_PATH);
+/** car_*.glb -> one InstancedMesh per part, same parking + driving logic as the procedural fleet */
+const GlbFleetInner: React.FC<{ url: string; cars: CarSpec[]; nMove: number }> = ({ url, cars, nMove }) => {
+  const { scene } = useModel(url);
   const parts = useMemo(() => partsOf(scene), [scene]);
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const live = useRef<CarSpec[]>([]);
@@ -187,17 +192,30 @@ const GlbFleetInner: React.FC<{ cars: CarSpec[]; nMove: number }> = ({ cars, nMo
     </>
   );
 };
-export const GlbCarFleet: React.FC<{ cars: CarSpec[]; nMove: number; fallback: React.ReactNode }> = ({ fallback, ...p }) => (
-  <Boundary fallback={fallback} name="car.glb">
-    <Suspense fallback={fallback}>
-      <GlbFleetInner {...p} />
-    </Suspense>
-  </Boundary>
-);
+/** every 3rd car is an SUV, the rest sedans; moving cars stay first in each list (nMove) */
+export const GlbCarFleet: React.FC<{ cars: CarSpec[]; nMove: number; fallback: React.ReactNode }> = ({ fallback, cars, nMove }) => {
+  const split = useMemo(() => {
+    const out = { sedan: [] as CarSpec[], suv: [] as CarSpec[], ms: 0, mu: 0 };
+    cars.forEach((c, i) => {
+      const suv = i % 3 === 2;
+      (suv ? out.suv : out.sedan).push(c);
+      if (i < nMove) { if (suv) out.mu++; else out.ms++; }
+    });
+    return out;
+  }, [cars, nMove]);
+  return (
+    <Boundary fallback={fallback} name="car_*.glb">
+      <Suspense fallback={fallback}>
+        <GlbFleetInner url={PROP_FILES.sedan} cars={split.sedan} nMove={split.ms} />
+        <GlbFleetInner url={PROP_FILES.suv} cars={split.suv} nMove={split.mu} />
+      </Suspense>
+    </Boundary>
+  );
+};
 
-/** tree.glb -> instanced, 4 natural green shades, random rotation; list = [x, z, scale, kind] */
-const GlbTreesInner: React.FC<{ list: number[][] }> = ({ list }) => {
-  const { scene } = useGLTF(PROP_FILES.tree, DRACO_PATH);
+/** tree_*.glb -> instanced, 4 natural green shades, random rotation; list = [x, z, scale, kind] */
+const GlbTreesInner: React.FC<{ url: string; list: number[][] }> = ({ url, list }) => {
+  const { scene } = useModel(url);
   const group = useMemo(() => {
     const g = new THREE.Group();
     const parts = partsOf(scene);
@@ -223,10 +241,93 @@ const GlbTreesInner: React.FC<{ list: number[][] }> = ({ list }) => {
   }, [scene, list]);
   return <primitive object={group} />;
 };
-export const GlbTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }> = ({ list, fallback }) => (
-  <Boundary fallback={fallback} name="tree.glb">
+/** near trees: real 3D oak (kinds 0, 2) and Lombardy poplar (kind 1) */
+export const GlbTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }> = ({ list, fallback }) => {
+  const { oak, poplar } = useMemo(() => ({
+    oak: list.filter((t) => (t[3] | 0) % 3 !== 1),
+    poplar: list.filter((t) => (t[3] | 0) % 3 === 1).map(([x, z, s, k]) => [x, z, s * 0.8, k]),
+  }), [list]);
+  return (
+    <Boundary fallback={fallback} name="tree_*.glb">
+      <Suspense fallback={fallback}>
+        <GlbTreesInner url={PROP_FILES.oak} list={oak} />
+        <GlbTreesInner url={PROP_FILES.poplar} list={poplar} />
+      </Suspense>
+    </Boundary>
+  );
+};
+
+/** far / street trees (thousands): crossed-card impostors rendered from the same Blender trees (4 tris each) */
+const CardTreesInner: React.FC<{ list: number[][] }> = ({ list }) => {
+  const { scene } = useModel(PROP_FILES.cards);
+  const group = useMemo(() => {
+    const g = new THREE.Group();
+    const kinds = ['Oak_Card', 'Poplar_Card'];
+    const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), M = new THREE.Matrix4();
+    const col = new THREE.Color();
+    kinds.forEach((name, kind) => {
+      const node = scene.getObjectByName(name);
+      if (!node) return;
+      const mine = list.filter((_, i) => (i % 4 === 1 ? 1 : 0) === kind);
+      partsOf(node).forEach((pt) => {
+        const mat = pt.mat as THREE.MeshStandardMaterial;
+        mat.alphaTest = 0.45; mat.transparent = false; mat.side = THREE.DoubleSide;
+        const inst = new THREE.InstancedMesh(pt.geo, mat, mine.length);
+        mine.forEach((t, i) => {
+          const h = (((i + kind * 7919) * 2654435761) >>> 0) / 4294967296;
+          const k = (t[2] / 4.6) * (kind ? 0.85 : 1);
+          T.makeTranslation(t[0], 0, t[1]); R.makeRotationY(h * Math.PI); S.makeScale(k, k, k);
+          inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(pt.rel));
+          const v = 0.88 + h * 0.24;
+          inst.setColorAt(i, col.setRGB(v, v * (0.98 + h * 0.04), v * 0.95));
+        });
+        inst.frustumCulled = false;
+        g.add(inst);
+      });
+    });
+    return g;
+  }, [scene, list]);
+  return <primitive object={group} />;
+};
+export const CardTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }> = ({ list, fallback }) => (
+  <Boundary fallback={fallback} name="tree_cards.glb">
     <Suspense fallback={fallback}>
-      <GlbTreesInner list={list} />
+      <CardTreesInner list={list} />
+    </Suspense>
+  </Boundary>
+);
+
+/** courtyard_props.glb: one root node per prop (Bench, Lamp, BusShelter, Fountain, Slide, Swing, Goal), each instanced */
+export interface PropPlace { x: number; z: number; ry: number; s?: number }
+const PropsInner: React.FC<{ sets: Record<string, PropPlace[]> }> = ({ sets }) => {
+  const { scene } = useModel(PROP_FILES.props);
+  const group = useMemo(() => {
+    const g = new THREE.Group();
+    const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), M = new THREE.Matrix4();
+    Object.entries(sets).forEach(([name, places]) => {
+      const node = scene.getObjectByName(name);
+      if (!node || !places.length) return;
+      partsOf(node).forEach((pt) => {
+        const inst = new THREE.InstancedMesh(pt.geo, pt.mat, places.length);
+        places.forEach((p, i) => {
+          const k = p.s ?? 1;
+          T.makeTranslation(p.x, 0.04, p.z); R.makeRotationY(p.ry); S.makeScale(k, k, k);
+          inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(pt.rel));
+        });
+        const transparent = (pt.mat as THREE.MeshStandardMaterial).transparent;
+        inst.castShadow = !transparent && name !== 'Fountain'; inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        g.add(inst);
+      });
+    });
+    return g;
+  }, [scene, sets]);
+  return <primitive object={group} />;
+};
+export const GlbProps: React.FC<{ sets: Record<string, PropPlace[]>; fallback: React.ReactNode }> = ({ sets, fallback }) => (
+  <Boundary fallback={fallback} name="courtyard_props.glb">
+    <Suspense fallback={fallback}>
+      <PropsInner sets={sets} />
     </Suspense>
   </Boundary>
 );
@@ -234,7 +335,7 @@ export const GlbTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }>
 /** one glb drawn many times, each instance auto-fitted to its own footprint (len x h x depth) -> InstancedMesh per part */
 export interface FitPlace { x: number; z: number; ry: number; len: number; depth: number; h: number }
 const FittedInner: React.FC<{ url: string; places: FitPlace[] }> = ({ url, places }) => {
-  const { scene } = useGLTF(url, DRACO_PATH);
+  const { scene } = useModel(url);
   const group = useMemo(() => {
     const g = new THREE.Group();
     const parts = partsOf(scene);

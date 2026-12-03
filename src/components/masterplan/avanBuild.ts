@@ -535,7 +535,8 @@ export function makePitchTexture(): THREE.CanvasTexture {
 }
 
 // ───────────────────────── park, playground, courtyard pitches, gazebos ─────────────────────────
-export function buildExtras(data: AvanData) {
+/** glbProps = courtyard_props.glb is available -> fountain, swings, slide, goals and park benches come from it */
+export function buildExtras(data: AvanData, glbProps = false) {
   const B = new CityBuilder();
   let seed = 4242;
   const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -552,14 +553,16 @@ export function buildExtras(data: AvanData) {
   B.box('pavers', pw - 4, 0.12, 2.4, 0, 0, pd / 2 - 2);
   B.box('pavers', pw - 4, 0.12, 2.4, 0, 0, -pd / 2 + 2);
   B.cyl('pavers', 9.5, 9.5, 0.14, 40, 0, 0, 0);
-  B.cyl('concrete', 5.6, 5.8, 0.55, 40, 0, 0.14, 0, '#e8e4dc');
-  B.cyl('water', 5.1, 5.1, 0.05, 40, 0, 0.66, 0);
-  B.cyl('concrete', 1.3, 1.8, 1.0, 20, 0, 0.66, 0, '#dcd7cd');
-  B.cyl('concrete', 2.1, 0.45, 0.45, 20, 0, 1.66, 0, '#e8e4dc');
-  B.cyl('water', 0.22, 0.35, 1.4, 8, 0, 2.1, 0);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * 2 * Math.PI + Math.PI / 8;
-    bench(B, Math.cos(a) * 7.9, Math.sin(a) * 7.9, -a + Math.PI / 2);
+  if (!glbProps) {
+    B.cyl('concrete', 5.6, 5.8, 0.55, 40, 0, 0.14, 0, '#e8e4dc');
+    B.cyl('water', 5.1, 5.1, 0.05, 40, 0, 0.66, 0);
+    B.cyl('concrete', 1.3, 1.8, 1.0, 20, 0, 0.66, 0, '#dcd7cd');
+    B.cyl('concrete', 2.1, 0.45, 0.45, 20, 0, 1.66, 0, '#e8e4dc');
+    B.cyl('water', 0.22, 0.35, 1.4, 8, 0, 2.1, 0);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 2 * Math.PI + Math.PI / 8;
+      bench(B, Math.cos(a) * 7.9, Math.sin(a) * 7.9, -a + Math.PI / 2);
+    }
   }
   const big = pw >= 60 && pd >= 44;
   const cx = pw / 2 - 16, cz = pd / 2 - 9.5;
@@ -588,8 +591,7 @@ export function buildExtras(data: AvanData) {
   const [gx, gz] = data.play;
   B.frame(gx, gz, 0);
   B.add('colored', flat(rrShape(27, 19, 4), 0.1, 0.03), '#c4593e');
-  swingSet(B, -6, -5);
-  waveSlide(B, 2, -4);
+  if (!glbProps) { swingSet(B, -6, -5); waveSlide(B, 2, -4); }
   carousel(B, 8, 3);
   // colourful rubber patches under the equipment + extra play pieces
   for (const [x, z, r, c] of [[-6, -5, 4.2, '#3f8fd0'], [2, -4, 3.0, '#6cbf5a'], [8, 3, 2.4, '#f5c451'], [-10, 4, 2.0, '#9b6fd0'], [3, 4.5, 2.2, '#3fb8a8']] as [number, number, number, string][])
@@ -610,7 +612,7 @@ export function buildExtras(data: AvanData) {
   // ── courtyard football pitches
   data.pitch.forEach(([x, z, ry]) => {
     B.frame(x, z, ry);
-    for (const sg of [-1, 1]) goal(B, 0, sg * 12.2, sg);
+    if (!glbProps) for (const sg of [-1, 1]) goal(B, 0, sg * 12.2, sg);
     pitchSurround(B);
   });
   // ── gazebos
