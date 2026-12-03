@@ -290,19 +290,27 @@ export async function loadAvanFromGeoJSON(url = '/data/avan_full_map.geojson'): 
     }
   }
 
-  // Auto-match Avan House of Culture to the real multi-vertex civic building polygon near Gold's Gym (18/13)
-  if (heroIndexMap.culture === undefined && gymsCentroid) {
+  // Unify Avan House of Culture (2nd floor) with Gold's Gym (1st floor) at Marshal Babajanyan 18/13
+  // (do NOT place culture_house.glb on the unrelated building across the street at OSM 625901958).
+  // Auto-detect the adjacent standalone shop building next to 18/13 (OSM 948242891, ~8.3x6.8m).
+  if (heroIndexMap.shop === undefined && gymsCentroid) {
     const [gx, gz] = gymsCentroid;
-    let bestIdx = -1;
-    let bestScore = Infinity;
-    for (const c of civicCandidates) {
-      const d = Math.hypot(c.cx - gx, c.cz - gz);
-      if (d < 110 && c.pts >= 8) {
-        const score = d - c.pts * 2;
-        if (score < bestScore) { bestScore = score; bestIdx = c.idx; }
+    let bestShop = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < b.length; i++) {
+      if (i === heroIndexMap.sports) continue;
+      const [kind, lv, flat] = b[i];
+      if (kind === 2 || lv > 2) continue;
+      const a = polyArea(flat);
+      if (a < 30 || a > 120) continue;
+      const [cx, cz] = polyCentroid(flat);
+      const d = Math.hypot(cx - gx, cz - gz);
+      if (d < 50 && d < bestDist) {
+        bestDist = d;
+        bestShop = i;
       }
     }
-    if (bestIdx >= 0) heroIndexMap.culture = bestIdx;
+    if (bestShop >= 0) heroIndexMap.shop = bestShop;
   }
 
   // Top 4 longest arterial streets for moving traffic

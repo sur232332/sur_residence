@@ -419,39 +419,149 @@ def yerevan_city():
     b.build("YerevanCity")
     export("yerevan_city.glb")
 
-# ───────────────────────── 2. Gold's Gym Avan ─────────────────────────
+# ───────────────────────── 2. Babajanyan 18/13 Complex: 1F Gold's Gym + 2-3F Avan House of Culture ─────────────────────────
 def golds_gym():
+    """Unified 3-storey ArchViz complex at Marshal Babajanyan 18/13:
+    1st floor = Gold's Gym (panoramic reflective glass, dark graphite portal, canopy & signage)
+    2nd & 3rd floors = Avan House of Culture (Armenian pink/apricot tuff PBR, recessed emissive windows & upper signage).
+    Front facade (-Y in Blender -> +Z in Three.js) faces Marshal Babajanyan Street & the parking lot."""
     reset(); S = std_mats(); b = B()
-    curtain = mat("PanoramaGlass", tex="curtain", tile=(6, 8))
+    curtain = mat("PanoramaGlass", tex="curtain", tile=(6, 8), rough=0.08, metal=0.15, coat=1.0)
     graph = mat("Graphite", tex="graphite", tile=(6, 6))
+    tuff = mat("PinkTuffArch", tex="res_tuff_arch", tile=(6.6, 5.6))
+    conc = mat("ConcreteArch", tex="res_concrete_arch", tile=(4.0, 4.0))
+    win_glass = mat("WindowGlass_Emissive", tex="res_window_glass", tile=(1.0, 1.0),
+                    rough=0.08, metal=0.12, coat=1.0, emit_strength=1.0)
     yellow = mat("GymYellow", "#f3c316", rough=0.45)
-    sign = mat("Sign_Gym", tex="sign_gym", emit="#ffffff", emit_strength=0.0)
-    L, D = 58.0, 29.0
-    poly = rounded_rect(L, D, 7.0, seg=6)
-    b.prism(S["basalt"], S["basalt"], [(x * 1.005, y * 1.01) for x, y in poly], 0, 0.6)
-    # alternating panoramic glass ribbons and graphite spandrel bands, 3 storeys
-    z = 0.6
-    for k, (hgt, M) in enumerate(((4.4, curtain), (1.2, graph), (3.8, curtain), (1.2, graph), (3.8, curtain), (1.4, graph))):
-        sc = 1.0 if M is curtain else 1.012   # bands project slightly
-        b.prism(M, S["roof"], [(x * sc, y * sc) for x, y in poly], z, z + hgt)
-        z += hgt
-    H = z
-    # yellow accent stripe under the top band
-    b.prism(yellow, yellow, [(x * 1.016, y * 1.016) for x, y in poly], H - 1.55, H - 1.4)
-    # roof
-    b.prism(S["coping"], S["roof"], [(x * 0.97, y * 0.95) for x, y in poly], H, H + 0.5)
-    roof_kit_units(b, S, L * 0.6, D * 0.5, H + 0.5)
-    # entrance: projecting black portal + canopy + sign
-    b.box(graph, 12, 2.2, 9.6, 0, -D / 2 - 0.6, 0.6, bevel=0.06)
-    b.box(S["glassdoor"], 6, 0.12, 3.0, 0, -D / 2 - 1.75, 0.6)
-    entrance_canopy(b, S, 0, -D / 2 - 1.6, 14, 3.4, 4.0)
-    b.box(S["dark"], 20.6, 0.3, 4.2, 0, -D / 2 - 1.85, H - 4.6)
-    b.sign(sign, 0, -D / 2 - 2.01, H - 2.5, 20.0, 5.0)
-    b.sign(sign, 0, D / 2 + 0.25, H - 2.5, 14.0, 3.5, facing=1)
-    # big round logo on the left rounded corner
-    b.cyl(yellow, 2.2, 2.2, 0.25, -L / 2 + 9, -D / 2 - 0.3, H - 6.5, seg=24, rot=Matrix.Rotation(math.pi / 2, 4, "X"))
+    porch_led = mat("PorchLED", "#fff0cc", rough=0.2, emit="#ffdfa0", emit_strength=3.5)
+    sign_gym = mat("Sign_Gym", tex="sign_gym", emit="#ffffff", emit_strength=0.0)
+    sign_cult = mat("Sign_Culture", tex="sign_culture", emit="#ffffff", emit_strength=0.0)
+
+    L, D = 57.5, 26.4
+    poly = rounded_rect(L, D, 3.6, seg=5)
+    # Basalt plinth + concrete water-table ledge
+    b.prism(S["basalt"], S["basalt"], [(x * 1.006, y * 1.01) for x, y in poly], 0, 0.65)
+    b.prism(conc, conc, [(x * 1.01, y * 1.014) for x, y in poly], 0.65, 0.78)
+
+    # ── 1st Floor (0.78 .. 5.6 m): Gold's Gym ──
+    b.prism(curtain, S["roof"], poly, 0.78, 5.1)
+    b.prism(graph, S["roof"], [(x * 1.012, y * 1.016) for x, y in poly], 5.1, 6.1)
+    b.prism(yellow, yellow, [(x * 1.016, y * 1.02) for x, y in poly], 5.0, 5.16)
+
+    # ── 2nd & 3rd Floors (6.1 .. 14.5 m): Avan House of Culture (Armenian Tuff + Recessed Emissive Windows) ──
+    b.prism(tuff, S["roof"], [(x * 0.996, y * 0.994) for x, y in poly], 6.1, 14.2)
+    b.prism(conc, S["roof"], [(x * 1.012, y * 1.016) for x, y in poly], 10.0, 10.45)   # mid cornice band
+    b.prism(conc, S["roof"], [(x * 1.016, y * 1.02) for x, y in poly], 14.2, 14.8)     # top cornice
+    H = 14.8
+
+    # Tall cultural-hall recessed windows along both long facades (front -Y and back +Y) on 2nd & 3rd floors
+    for fy in (-1, 1):
+        y_face = fy * (D / 2)
+        for fi, z0 in enumerate((6.5, 10.75)):
+            wh = 2.85
+            for k in range(11):
+                cx = -L / 2 + 5.2 + k * 4.7
+                ww = 3.1
+                # Concrete sill + header lintel + recessed glass pane
+                b.box(conc, ww + 0.35, 0.24, 0.14, cx, y_face + fy * 0.04, z0 - 0.12)
+                b.box(S["dark"], ww + 0.16, 0.14, 0.12, cx, y_face - fy * 0.04, z0 + wh)
+                cu, cv = (fi * 5 + k * 3) % 4, ((fi * 5 + k * 3) // 4) % 4
+                u0, u1 = cu * 0.25 + 0.005, (cu + 1) * 0.25 - 0.005
+                v0, v1 = cv * 0.25 + 0.005, (cv + 1) * 0.25 - 0.005
+                hw = ww / 2
+                yg = y_face + fy * 0.04
+                if fy < 0:
+                    c = [(cx - hw, yg, z0), (cx + hw, yg, z0), (cx + hw, yg, z0 + wh), (cx - hw, yg, z0 + wh)]
+                else:
+                    c = [(cx + hw, yg, z0), (cx - hw, yg, z0), (cx - hw, yg, z0 + wh), (cx + hw, yg, z0 + wh)]
+                b.quad(win_glass, c, uvs=((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+
+    # Rooftop parapet + HVAC units
+    b.prism(S["coping"], S["roof"], [(x * 0.985, y * 0.97) for x, y in poly], H, H + 0.65)
+    roof_kit_units(b, S, L * 0.55, D * 0.45, H + 0.65)
+
+    # ── Front Entrance Portal (1F Gold's Gym) facing Marshal Babajanyan St (-Y) ──
+    b.box(graph, 12.5, 2.2, 5.4, -7.5, -D / 2 - 0.7, 0.65, bevel=0.05)
+    b.box(S["glassdoor"], 6.2, 0.12, 3.2, -7.5, -D / 2 - 1.82, 0.78)
+    entrance_canopy(b, S, -7.5, -D / 2 - 1.7, 13.5, 3.2, 4.1)
+    b.box(porch_led, 8.0, 0.35, 0.05, -7.5, -D / 2 - 2.6, 4.02)
+    # 1st-floor Gold's Gym sign + yellow emblem
+    b.box(S["dark"], 15.6, 0.28, 3.4, -7.5, -D / 2 - 1.9, 4.6)
+    b.sign(sign_gym, -7.5, -D / 2 - 2.06, 6.3, 15.0, 3.2)
+    b.cyl(yellow, 1.8, 1.8, 0.22, -L / 2 + 6.5, -D / 2 - 0.25, 3.3, seg=24, rot=Matrix.Rotation(math.pi / 2, 4, "X"))
+
+    # ── 2nd/3rd Floor Cultural Center Entrance & Prominent Armenian Signboard facing Babajanyan St (-Y) ──
+    b.box(conc, 9.6, 1.8, 5.2, 11.0, -D / 2 - 0.6, 0.65, bevel=0.04)
+    b.box(S["glassdoor"], 4.4, 0.12, 3.1, 11.0, -D / 2 - 1.52, 0.78)
+    entrance_canopy(b, S, 11.0, -D / 2 - 1.4, 10.4, 2.6, 4.1)
+    b.box(S["dark"], 22.8, 0.32, 3.6, 8.5, -D / 2 - 0.35, H - 3.9)
+    b.sign(sign_cult, 8.5, -D / 2 - 0.54, H - 2.1, 22.0, 3.3)
+    # Subtle rear sign too
+    b.sign(sign_cult, 0, D / 2 + 0.3, H - 2.1, 16.0, 2.8, facing=1)
+
     b.build("GoldsGym")
     export("golds_gym.glb")
+
+
+# ───────────────────────── 2b. Adjacent Shop at Babajanyan 18/13 (ArchViz 1K WebP PBR) ─────────────────────────
+def shop_18_13():
+    """Standalone 1-storey ArchViz commercial shop next to Babajanyan 18/13 (OSM 948242891, ~8.3 x 6.8 m)."""
+    reset(); S = std_mats(); b = B()
+    tuff = mat("PinkTuffArch", tex="res_tuff_arch", tile=(6.6, 5.6))
+    conc = mat("ConcreteArch", tex="res_concrete_arch", tile=(4.0, 4.0))
+    win_glass = mat("WindowGlass_Emissive", tex="res_window_glass", tile=(1.0, 1.0),
+                    rough=0.08, metal=0.12, coat=1.0, emit_strength=1.2)
+    frame_m = mat("ShopFrame", "#2a2e33", rough=0.35, metal=0.65)
+    porch_led = mat("PorchLED", "#fff0cc", rough=0.2, emit="#ffdfa0", emit_strength=3.5)
+    sign_s = mat("Sign_Shop", tex="sign_shop", emit="#ffffff", emit_strength=0.15)
+
+    L, D, H = 8.4, 6.8, 4.2
+    # Basalt plinth + step
+    b.box(S["basalt"], L + 0.24, D + 0.24, 0.45, 0, 0, 0, bevel=0.02)
+    b.box(S["basalt"], 3.0, 0.85, 0.22, 0, -D / 2 - 0.42, 0, bevel=0.015)
+
+    # Main building body in Armenian pink/apricot tuff PBR + concrete frieze
+    b.box(tuff, L, D, H - 0.45, 0, 0, 0.45)
+    b.box(conc, L + 0.28, D + 0.28, 0.32, 0, 0, H - 0.12, bevel=0.02)
+    # Rooftop parapet + coping + AC unit + downspouts
+    for sx, sy, x, y in (
+        (L + 0.16, 0.26, 0, -D / 2 + 0.05),
+        (L + 0.16, 0.26, 0, D / 2 - 0.05),
+        (0.26, D + 0.16, -L / 2 + 0.05, 0),
+        (0.26, D + 0.16, L / 2 - 0.05, 0),
+    ):
+        b.box(tuff, sx, sy, 0.55, x, y, H + 0.20)
+        b.box(S["coping"], sx + 0.06, sy + 0.06, 0.06, x, y, H + 0.75)
+    b.box(S["roof"], L - 0.3, D - 0.3, 0.06, 0, 0, H + 0.18)
+    b.box(S["hvac"], 1.1, 0.7, 0.75, 2.2, 1.4, H + 0.24, bevel=0.03)
+    for dx in (-L / 2 + 0.15, L / 2 - 0.15):
+        b.cyl(frame_m, 0.055, 0.055, H - 0.1, dx, D / 2 + 0.06, 0.2, seg=8)
+
+    # Front (-Y) 18cm recessed glazed storefront showcase + entrance door + canopy + Armenian sign
+    yF = -D / 2
+    b.box(frame_m, L - 0.7, 0.22, 2.65, 0, yF - 0.02, 0.50)
+    # Two wide glowing showcase windows (left & right) + center glass entrance door
+    for cx, ww, cell in ((-2.45, 2.35, 0), (2.45, 2.35, 2)):
+        b.box(conc, ww + 0.2, 0.26, 0.09, cx, yF - 0.09, 0.48)
+        u0, u1 = cell * 0.25 + 0.01, (cell + 1) * 0.25 - 0.01
+        v0, v1 = 0.01, 0.24
+        hw = ww / 2
+        b.quad(win_glass, [(cx - hw, yF - 0.14, 0.56), (cx + hw, yF - 0.14, 0.56), (cx + hw, yF - 0.14, 3.05), (cx - hw, yF - 0.14, 3.05)],
+               uvs=((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+    b.box(S["glassdoor"], 1.55, 0.10, 2.35, 0, yF - 0.12, 0.50)
+    # Side showcase window on +X
+    b.box(frame_m, 0.18, 3.2, 2.4, L / 2 + 0.02, -0.4, 0.65)
+    b.quad(win_glass, [(L / 2 + 0.12, -1.9, 0.72), (L / 2 + 0.12, 1.1, 0.72), (L / 2 + 0.12, 1.1, 2.95), (L / 2 + 0.12, -1.9, 2.95)],
+           uvs=((0.26, 0.26), (0.49, 0.26), (0.49, 0.49), (0.26, 0.49)))
+
+    # Projecting storefront canopy + warm LED strip + Armenian shop sign
+    b.box(frame_m, L + 0.4, 1.35, 0.22, 0, yF - 0.68, 3.25, bevel=0.02)
+    b.box(porch_led, L - 1.2, 0.20, 0.04, 0, yF - 0.75, 3.22)
+    b.box(S["dark"], 6.6, 0.22, 1.28, 0, yF - 1.25, 3.45)
+    b.sign(sign_s, 0, yF - 1.38, 4.09, 6.4, 1.2)
+
+    b.build("Shop1813")
+    export("shop_18_13.glb")
 
 
 def roof_kit_units(b, S, L, D, z):
@@ -1235,7 +1345,7 @@ def tree_cards():
     export("tree_cards.glb", fmt="WEBP")
 
 
-ALL = dict(yerevan_city=yerevan_city, culture_house=culture_house, garage_row=garage_row, golds_gym=golds_gym, polyclinic=polyclinic, avan_view=avan_view,
+ALL = dict(yerevan_city=yerevan_city, culture_house=culture_house, garage_row=garage_row, golds_gym=golds_gym, shop_18_13=shop_18_13, polyclinic=polyclinic, avan_view=avan_view,
            residential_tuff=residential_tuff, school=school, daycare=daycare,
            car_sedan=lambda: car("sedan"), car_suv=lambda: car("suv"),
            tree_oak=lambda: tree("oak"), tree_poplar=lambda: tree("poplar"), tree_cards=tree_cards, courtyard_props=courtyard_props)

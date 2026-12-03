@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  Baby, Compass, Dumbbell, GraduationCap, Hospital, Landmark, Minus, Plus, ShoppingBag, ToyBrick, Trees,
+  Baby, Compass, Dumbbell, GraduationCap, Hospital, Landmark, Minus, Plus, ShoppingBag, Store, ToyBrick, Trees,
 } from 'lucide-react';
 import { AMENITIES, AmenityId } from '@/config/avanAmenities';
 
 export const AMENITY_ICONS: Record<AmenityId, React.ComponentType<{ className?: string }>> = {
   shopping: ShoppingBag, daycare: Baby, hospital: Hospital, square: Trees,
-  playground: ToyBrick, school: GraduationCap, sports: Dumbbell, culture: Landmark,
+  playground: ToyBrick, school: GraduationCap, sports: Dumbbell, culture: Landmark, shop: Store,
 };
 
 interface Props {

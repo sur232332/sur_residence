@@ -19,6 +19,7 @@ export const HERO_FILES = {
   daycare: '/models/daycare.glb',
   sports: '/models/golds_gym.glb',
   culture: '/models/culture_house.glb',
+  shop: '/models/shop_18_13.glb',
 } as const;
 export const PROP_FILES = {
   sedan: '/models/car_sedan.glb', suv: '/models/car_suv.glb',
@@ -91,6 +92,7 @@ interface GLBProps {
   rotationY?: number;
   fit?: FitBox;
   plinth?: { w: number; d: number; h: number };
+  twilight?: boolean;
   onClick?: () => void;
 }
 
@@ -105,11 +107,23 @@ export function fitMatrix(root: THREE.Object3D, fit?: FitBox) {
   return new THREE.Matrix4().makeScale(sx, sy, sz).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
 }
 
-const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, plinth, onClick }) => {
+const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, plinth, twilight = false, onClick }) => {
   const { scene } = useModel(url);
-  const obj = useMemo(() => {
+  const { obj, emissiveMats } = useMemo(() => {
     const c = scene.clone(true);
     prepare(c);
+    const eMats: THREE.MeshStandardMaterial[] = [];
+    c.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      mats.forEach((mat) => {
+        const s = mat as THREE.MeshStandardMaterial;
+        if (s.isMeshStandardMaterial && (s.emissiveMap || /emissive|porchled/i.test(s.name))) {
+          eMats.push(s);
+        }
+      });
+    });
     const holder = new THREE.Group();
     holder.add(c);
     const M = fitMatrix(c, fit);
@@ -120,8 +134,17 @@ const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, plint
     if (Number.isFinite(postBox.min.y) && Math.abs(postBox.min.y) > 1e-4) {
       c.position.y -= postBox.min.y;
     }
-    return holder;
+    return { obj: holder, emissiveMats: eMats };
   }, [scene, fit]);
+
+  useEffect(() => {
+    emissiveMats.forEach((m) => {
+      const isPorch = /porchled/i.test(m.name);
+      m.emissiveIntensity = isPorch ? (twilight ? 4.5 : 1.2) : (twilight ? 2.2 : 0.25);
+      m.needsUpdate = true;
+    });
+  }, [emissiveMats, twilight]);
+
   return (
     <group position={position} rotation-y={rotationY}>
       {plinth && plinth.h > 0.05 && (

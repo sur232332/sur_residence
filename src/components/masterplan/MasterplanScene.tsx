@@ -22,7 +22,7 @@ export type MapCommand = { nonce: number } & (
 export type NodeMap = Record<string, THREE.Object3D>;
 const MIN_DIST = 18;
 /** park + playground, polyclinic + school, and sports + culture stand close together -> stagger their badges so they never overlap */
-const LABEL_LIFT: Record<string, number> = { square: 0, playground: 26, hospital: 0, school: 24, shopping: 0, daycare: 0, sports: 0, culture: 22 };
+const LABEL_LIFT: Record<string, number> = { square: 0, playground: 26, hospital: 0, school: 24, shopping: 0, daycare: 0, sports: 0, culture: 8, shop: 2 };
 const MAX_DIST = 2700;
 /** phones / tablets: lighter render */
 const LOW = typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768);

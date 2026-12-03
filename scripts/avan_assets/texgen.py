@@ -469,6 +469,11 @@ def build_all():
         d.rectangle([0, 0, W, H], fill="#ffffff"),
         *[txt(d, ch, (90 + i * 76, H // 2), 96, ARM, c) for i, (ch, c) in
           enumerate(zip("ՄԱՆԿԱՊԱՐՏԵԶ", ["#e8541e", "#3f8fd0", "#6cbf5a", "#f3a51c", "#9b6fd0", "#e8541e", "#3f8fd0", "#6cbf5a", "#f3a51c", "#9b6fd0", "#e8541e"]))]))
+    sign("sign_shop", 1024, 256, lambda d, W, H: (
+        d.rectangle([0, 0, W, H], fill="#1b4332"),
+        d.rectangle([12, 12, W - 12, H - 12], outline="#f4c44e", width=6),
+        txt(d, "ԽԱՆՈՒԹ · ՄԹԵՐՔ", (W // 2, H // 2 - 22), 88, ARM, "#ffffff"),
+        txt(d, "ԲԱԲԱՋԱՆՅԱՆ 18/13", (W // 2, H // 2 + 66), 44, ARM, "#f4c44e")))
 
 
 def txt(d, s, xy, size, fontp, fill):

@@ -164,7 +164,7 @@ const GeoHouseNumbers: React.FC<{ list: GeoHouseNumber[] }> = ({ list }) => {
   );
 };
 
-const KEEP_H = new Set<string>(['shopping', 'hospital', 'sports', 'culture']);
+const KEEP_H = new Set<string>(['shopping', 'hospital', 'sports', 'culture', 'shop']);
 
 const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; satellite: boolean; twilight: boolean; onSelect?: (id: string) => void }> = ({
   parsed,
@@ -352,6 +352,7 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
             rotationY={h.ry}
             fit={h.fit}
             plinth={{ w: h.len, d: h.depth, h: plinthH }}
+            twilight={twilight}
             onClick={h.key !== 'avanview' && onSelect ? () => onSelect(h.key) : undefined}
           />
         );
