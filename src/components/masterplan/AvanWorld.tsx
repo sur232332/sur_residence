@@ -105,7 +105,7 @@ const OuterFill: React.FC<{ hx: number; hz: number; cards: boolean }> = ({ hx, h
 };
 
 // models whose own height is right (OSM levels are wrong/low there) -> uniform scale
-const KEEP_H = new Set<string>(['shopping', 'hospital', 'sports']);
+const KEEP_H = new Set<string>(['shopping', 'hospital', 'sports', 'culture']);
 
 // ───────────── the district ─────────────
 const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id: string) => void }> = ({ data, models, onSelect }) => {
@@ -296,7 +296,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
         : <CarFleet cars={L.cars} nMove={L.nMove} />}
       {blocks.length > 0 && <FittedInstances url={PROP_FILES.residential} places={blocks} fallback={<BlocksFallback data={data} keep={[...new Set(blocks.map((p) => p.i))]} mats={mats} />} />}
       {heroes.map((h) => (
-        <CustomGLBModel key={h.key} url={h.url} position={[h.x, 0, h.z]} rotationY={h.ry} fit={h.fit} onClick={h.key !== 'avanview' && onSelect ? () => onSelect(h.key) : undefined} />
+        <CustomGLBModel key={h.key} url={h.url} position={[h.x, 0, h.z]} rotationY={h.ry} fit={h.fit} onClick={h.key !== 'avanview' && h.key !== 'culture' && onSelect ? () => onSelect(h.key) : undefined} />
       ))}
       {models.has(PROP_FILES.props) ? <GlbProps sets={L.props} fallback={<ProceduralProps L={L} />} /> : <ProceduralProps L={L} />}
       {models.has(PROP_FILES.oak) ? <GlbTrees list={L.treesA} fallback={<BlobTrees list={blobList(L.treesA)} />} /> : <BlobTrees list={blobList(L.treesA)} />}

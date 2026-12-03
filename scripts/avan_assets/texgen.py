@@ -300,6 +300,10 @@ def build_all():
         d.rectangle([40, 70, 200, 186], fill="#d8232a"), d.rectangle([62, 40, 178, 216], fill="#d8232a"),
         txt(d, "ՊՈԼԻԿԼԻՆԻԿԱ", (560, 105), 72, ARM, "#1b3c6e"), txt(d, "N12", (900, 105), 64, LAT, "#1b3c6e"),
         txt(d, "ԱՎԱՆ", (620, 188), 46, ARM, "#d8232a")))
+    sign("sign_culture", 1024, 256, lambda d, W, H: (
+        d.rectangle([0, 0, W, H], fill="#7a1f1f"),
+        d.rectangle([10, 10, W - 10, H - 10], outline="#e8c77a", width=6),
+        txt(d, "ԱՎԱՆԻ ՄՇԱԿՈՒՅԹԻ ՏՈՒՆ", (W // 2, H // 2), 74, ARM, "#f6e7c1")))
     sign("sign_school", 1024, 256, lambda d, W, H: (
         d.rectangle([0, 0, W, H], fill="#1b3c6e"),
         txt(d, "ԴՊՐՈՑ", (W // 2, H // 2), 130, ARM, "#ffffff")))

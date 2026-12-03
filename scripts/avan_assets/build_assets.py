@@ -282,8 +282,11 @@ def export(fname, fmt="WEBP"):
     purge()
 
 # ───────────────────────── shared building parts ─────────────────────────
+_ROOF = [None]
+
+
 def std_mats():
-    return dict(
+    d = dict(
         basalt=mat("Basalt", tex="basalt", tile=(4, 4)),
         roof=mat("RoofMembrane", tex="roof", tile=(8, 8)),
         conc=mat("Concrete", tex="concrete", tile=(4, 4)),
@@ -293,6 +296,8 @@ def std_mats():
         hvac=mat("HVAC", "#b8bcc0", metal=0.5, rough=0.5),
         glassdoor=mat("DoorGlass", "#1c2a33", metal=0.6, rough=0.06),
     )
+    _ROOF[0] = d["roof"]
+    return d
 
 
 def roof_kit(b, S, L, D, H, units=3, parapet=0.9):
@@ -314,7 +319,11 @@ def roof_kit(b, S, L, D, H, units=3, parapet=0.9):
 def shell(b, Mwall, L, D, z0, z1, Mtop=None, parapet=0.0):
     """four facade walls of a rectangular volume (+ optional parapet height above z1)"""
     poly = [(-L / 2, -D / 2), (L / 2, -D / 2), (L / 2, D / 2), (-L / 2, D / 2)]
-    side, top = b.prism(Mwall, Mtop, poly, z0, z1 + parapet)
+    side, top = b.prism(Mwall, Mtop or _ROOF[0], poly, z0, z1)
+    if parapet > 0:   # parapet = 4 thin walls, so the roof (membrane + HVAC) stays visible inside
+        t = 0.3
+        for sx, sy, x, y in ((L, t, 0, -D / 2 + t / 2), (L, t, 0, D / 2 - t / 2), (t, D - 2 * t, -L / 2 + t / 2, 0), (t, D - 2 * t, L / 2 - t / 2, 0)):
+            b.box(Mwall, sx, sy, parapet, x, y, z1)
     return side
 
 
@@ -507,7 +516,9 @@ def residential_tuff():
     b.box(S["basalt"], L + 0.2, D + 0.2, 0.6)
     # main walls: back + sides at full depth; front wall pushed in by the loggia depth (floors 2..9)
     yF = -D / 2 + dep
-    b.prism(wall, S["roof"], [(-L / 2, yF), (L / 2, yF), (L / 2, D / 2), (-L / 2, D / 2)], 0.6, H + 0.9)
+    b.prism(wall, S["roof"], [(-L / 2, yF), (L / 2, yF), (L / 2, D / 2), (-L / 2, D / 2)], 0.6, H)
+    for sx, sy, x, y in ((L, 0.3, 0, yF + 0.15), (L, 0.3, 0, D / 2 - 0.15), (0.3, D - dep, -L / 2 + 0.15, (yF + D / 2) / 2), (0.3, D - dep, L / 2 - 0.15, (yF + D / 2) / 2)):
+        b.box(wall, sx, sy, 0.9, x, y, H)
     # ground floor front volume (shops / entrances) closes the loggia line
     b.box(wall, L, dep, fl - 0.6, 0, -D / 2 + dep / 2, 0.6)
     # loggia back faces get the loggia texture (doors + windows): a thin skin slightly in front of the wall
@@ -596,6 +607,36 @@ def daycare():
     b.box(S["glassdoor"], 2.4, 0.1, 2.4, 0, -D / 2 - 0.05, 0.5)
     b.build("Daycare")
     export("daycare.glb")
+
+# ───────────────────────── 8. Avan House of Culture (Soviet-Armenian modernist, tuff + portico) ─────────────────────────
+def culture_house():
+    reset(); S = std_mats(); b = B()
+    tuff = mat("CultureTuff", tex="avan_tuff", tile=(6, 6))
+    trav = mat("CultureTravertine", tex="avan_trav", tile=(6, 6))
+    curtain = mat("FoyerGlass", tex="curtain", tile=(6, 8))
+    relief = mat("ReliefTuff", tex="res_wall", tile=(6.6, 5.6))
+    sign = mat("Sign_Culture", tex="sign_culture", emit="#ffffff", emit_strength=0.0)
+    L, D = 40.0, 22.0
+    b.box(S["basalt"], L + 4, D + 6, 0.6, 0, -1.5, 0, bevel=0.04)            # podium
+    for k in range(4):                                                         # front steps
+        b.box(S["basalt"], 18 - k * 0.6, 1.4 - k * 0.3, 0.15, 0, -D / 2 - 4.6 + k * 0.35, k * 0.15)
+    shell(b, tuff, L, D, 0.6, 9.0, parapet=0.8)                               # main hall block
+    roof_kit(b, S, L, D, 9.0, units=2)
+    # auditorium fly tower at the back
+    b.box(relief, 18, 12, 15.5, 0, D / 2 - 6, 0.6, bevel=0.05)
+    b.box(S["coping"], 18.4, 12.4, 0.3, 0, D / 2 - 6, 16.1)
+    # glazed foyer behind a travertine colonnade + deep cornice
+    b.box(curtain, 24, 0.3, 8.0, 0, -D / 2 - 0.15, 0.6)
+    b.box(trav, 28, 5.0, 1.2, 0, -D / 2 - 2.4, 8.6, bevel=0.06)
+    for k in range(8):
+        x = -12 + k * (24 / 7)
+        b.cyl(trav, 0.42, 0.48, 8.0, x, -D / 2 - 4.2, 0.6, seg=14)
+    # tuff relief panels flanking the foyer
+    for sx in (-1, 1):
+        b.box(relief, 7.0, 0.5, 7.2, sx * 16.2, -D / 2 - 0.25, 1.2, bevel=0.05)
+    b.sign(sign, 0, -D / 2 - 4.91, 9.2, 20.0, 5.0 / 1.0 * 0.5 * 1.6)
+    b.build("CultureHouse")
+    export("culture_house.glb")
 
 # ───────────────────────── cars (lofted curved body, separate wheels) ─────────────────────────
 def car(kind):
@@ -953,7 +994,7 @@ def tree_cards():
     export("tree_cards.glb", fmt="WEBP")
 
 
-ALL = dict(yerevan_city=yerevan_city, golds_gym=golds_gym, polyclinic=polyclinic, avan_view=avan_view,
+ALL = dict(yerevan_city=yerevan_city, culture_house=culture_house, golds_gym=golds_gym, polyclinic=polyclinic, avan_view=avan_view,
            residential_tuff=residential_tuff, school=school, daycare=daycare,
            car_sedan=lambda: car("sedan"), car_suv=lambda: car("suv"),
            tree_oak=lambda: tree("oak"), tree_poplar=lambda: tree("poplar"), tree_cards=tree_cards, courtyard_props=courtyard_props)

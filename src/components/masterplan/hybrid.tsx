@@ -17,6 +17,7 @@ export const HERO_FILES = {
   school: '/models/school.glb',
   daycare: '/models/daycare.glb',
   sports: '/models/golds_gym.glb',
+  culture: '/models/culture_house.glb',
 } as const;
 export const PROP_FILES = {
   sedan: '/models/car_sedan.glb', suv: '/models/car_suv.glb',

@@ -156,12 +156,24 @@ export function findAvanView(data: AvanData) {
   });
   return best;
 }
+/** Avan House of Culture: the 40 x 22 m, 3-storey footprint ~80 m SW of Gold's Gym (Babajanyan 18/13), unnamed in OSM */
+export function findCultureHouse(data: AvanData) {
+  let best = -1, bd = 1e9;
+  data.b.forEach(([, , f], i) => {
+    const c = centroidOf(f);
+    const d = Math.hypot(c[0] - 551, c[1] + 295);
+    if (d < bd && d < 25) { bd = d; best = i; }
+  });
+  return best;
+}
 /** hero building -> footprint index ('avanview' + the amenity buildings) */
 export function heroIndices(data: AvanData): Record<string, number> {
   const out: Record<string, number> = {};
   BUILDING_AMENITY.forEach((id, k) => { const i = data.b.findIndex((b) => b[3] === k); if (i >= 0) out[id] = i; });
   const v = findAvanView(data);
   if (v >= 0) out.avanview = v;
+  const ch = findCultureHouse(data);
+  if (ch >= 0) out.culture = ch;
   return out;
 }
 /** where a Blender model must stand: oriented-box centre, rotation, and the real size of the footprint */
