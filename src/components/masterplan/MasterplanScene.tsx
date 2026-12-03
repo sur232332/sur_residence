@@ -7,6 +7,7 @@ import { AMENITIES, Amenity, AmenityId, MAP_HALF, OVERVIEW } from '@/config/avan
 import { AMENITY_ICONS } from '@/components/ui/AmenityBar';
 import { PostFX } from './PostFX';
 import { AvanWorld } from './AvanWorld';
+import { EsriSatelliteLayer } from './EsriSatelliteLayer';
 import { ReferenceOverlayMesh } from './ReferenceOverlayMesh';
 import { CourtyardEditorLayer } from './CourtyardEditorLayer';
 import { CustomPlacement, CustomPropType, OverlayState } from '@/config/editorTypes';
@@ -245,6 +246,7 @@ interface Props {
   selectedId: AmenityId | null;
   command: MapCommand | null;
   onSelect: (id: AmenityId) => void;
+  satellite: boolean;
   overlay: OverlayState;
   onPickOverlayWorldPoint: (pt: [number, number]) => void;
   customItems: CustomPlacement[];
@@ -258,6 +260,7 @@ export const MasterplanScene: React.FC<Props> = ({
   selectedId,
   command,
   onSelect,
+  satellite,
   overlay,
   onPickOverlayWorldPoint,
   customItems,
@@ -305,7 +308,8 @@ export const MasterplanScene: React.FC<Props> = ({
         shadow-camera-far={4200}
       />
       <Horizon />
-      <AvanWorld onReady={onReady} onSelect={onHero} />
+      <EsriSatelliteLayer visible={satellite} terrainVersion={terrainVersion} />
+      <AvanWorld satellite={satellite} onReady={onReady} onSelect={onHero} />
       <ReferenceOverlayMesh
         overlay={overlay}
         terrainVersion={terrainVersion}

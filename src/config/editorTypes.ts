@@ -1,7 +1,7 @@
 export const AVAN_LAT0 = 40.218;
 export const AVAN_LON0 = 44.571;
-const KX = 111320 * Math.cos((AVAN_LAT0 * Math.PI) / 180);
-const KZ = 111320;
+const KX = 111319.49 * Math.cos((AVAN_LAT0 * Math.PI) / 180);
+const KZ = 111132.95;
 
 export function worldToLonLat(x: number, z: number): [number, number] {
   return [

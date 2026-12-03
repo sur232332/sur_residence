@@ -1,5 +1,4 @@
 import type { AvanData } from './avanBuild';
-import { CULTURE, GARDEN, PIT } from './babajanyan';
 
 export interface CourtyardFillResult {
   trees: number[][];                         // [x, z, scale, kind]
@@ -75,15 +74,12 @@ export function generateCourtyardFill(data: AvanData): CourtyardFillResult {
     }
   }
 
-  // 3. Block existing parks, playground, pitches, Babajanyan pit, culture house, and garden
+  // 3. Block existing parks, playground, and pitches
   const [px, pz, pw, pd] = data.park;
   markRect(blocked, px - pw / 2 - 4, px + pw / 2 + 4, pz - pd / 2 - 4, pz + pd / 2 + 4);
   const [gx, gz] = data.play;
   markRect(blocked, gx - 18, gx + 18, gz - 14, gz + 14);
   for (const [fx, fz] of data.pitch) markRect(blocked, fx - 14, fx + 14, fz - 19, fz + 19);
-  markRect(blocked, PIT.x0 - 5, PIT.x1 + 5, PIT.z0 - 5, PIT.z1 + 5);
-  markRect(blocked, CULTURE.x - CULTURE.len / 2 - 4, CULTURE.x + CULTURE.len / 2 + 4, CULTURE.z - CULTURE.depth / 2 - 4, CULTURE.z + CULTURE.depth / 2 + 4);
-  markRect(blocked, GARDEN.x0 - 3, GARDEN.x1 + 3, GARDEN.z0 - 3, GARDEN.z1 + 3);
 
   // Also avoid existing trees so nothing overlaps
   for (const t of data.treeA) markRect(blocked, t[0] - 3.5, t[0] + 3.5, t[1] - 3.5, t[1] + 3.5);

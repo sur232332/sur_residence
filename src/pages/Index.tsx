@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { Layers, Pencil } from 'lucide-react';
+import { Globe2, Layers, Pencil } from 'lucide-react';
 import { AmenityId } from '@/config/avanAmenities';
 import {
   CustomPlacement,
@@ -19,6 +19,7 @@ const OVERLAY_STORAGE_KEY = 'avan_ref_overlay_v1';
 export default function Index() {
   const [selectedId, setSelectedId] = useState<AmenityId | null>(null);
   const [flat, setFlat] = useState(false);
+  const [satellite, setSatellite] = useState(true);
   const [command, setCommand] = useState<MapCommand | null>(null);
 
   // Reference Image Overlay (O key)
@@ -168,6 +169,7 @@ export default function Index() {
           selectedId={selectedId}
           command={command}
           onSelect={select}
+          satellite={satellite}
           overlay={overlay}
           onPickOverlayWorldPoint={handlePickWorldPt}
           customItems={customItems}
@@ -178,8 +180,21 @@ export default function Index() {
         />
       </Suspense>
 
-      {/* Top-right Controls: Overlay (O), Editor (E), 2D/3D Toggle */}
+      {/* Top-right Controls: Esri Satellite, Overlay (O), Editor (E), 2D/3D Toggle */}
       <div className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex items-center gap-1.5 sm:right-6 sm:top-6">
+        <button
+          type="button"
+          onClick={() => setSatellite((prev) => !prev)}
+          title="Esri World Imagery արբանյակային շերտ"
+          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold shadow-lg backdrop-blur transition ${
+            satellite
+              ? 'border-indigo-300 bg-indigo-400 text-slate-950'
+              : 'border-white/20 bg-slate-950/80 text-indigo-200 hover:bg-slate-900'
+          }`}
+        >
+          <Globe2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Արբանյակ</span>
+        </button>
         <button
           type="button"
           onClick={() => setOverlayOpen((prev) => !prev)}
