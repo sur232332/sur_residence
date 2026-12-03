@@ -172,8 +172,6 @@ export function heroIndices(data: AvanData): Record<string, number> {
   BUILDING_AMENITY.forEach((id, k) => { const i = data.b.findIndex((b) => b[3] === k); if (i >= 0) out[id] = i; });
   const v = findAvanView(data);
   if (v >= 0) out.avanview = v;
-  const ch = findCultureHouse(data);
-  if (ch >= 0) out.culture = ch;
   return out;
 }
 /** where a Blender model must stand: oriented-box centre, rotation, and the real size of the footprint */
@@ -596,7 +594,7 @@ export function buildExtras(data: AvanData, glbProps = false) {
   for (let i = 0; i < 170; i++) {
     const x = (r() - 0.5) * (pw - 4), z = (r() - 0.5) * (pd - 4);
     if (Math.abs(x) < 3.6 || Math.abs(z) < 3.6 || Math.hypot(x, z) < 11.5 || Math.abs(Math.abs(z) - (pd / 2 - 2)) < 2.2 || inCourt(x, z)) continue;
-    trees.push([px + x, pz + z, 0.95 + r() * 0.45, Math.floor(r() * 3)]);
+    if (trees.length < 98) trees.push([px + x, pz + z, 0.95 + r() * 0.45, Math.floor(r() * 3)]); // ~100 park trees keep 60 FPS
   }
 
   // ── playground: rounded rubber surface, swings, wavy slide, carousel, sandbox, fence

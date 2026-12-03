@@ -272,6 +272,26 @@ def build_all():
     facade("roof", 8.0, 8.0, roof, [], seed=101)
     facade("concrete", 4.0, 4.0, plaster_wall("#bdb9b1", 111, 0.85), [], seed=111)
 
+    # ── garage gates: 2x2 atlas of painted ribbed sheet-metal doors (green / blue / brown / grey), rust streaks
+    def gates(um, vm):
+        a = np.zeros((N, N, 3), np.float32); h = np.zeros((N, N), np.float32); r = np.full((N, N), 0.55, np.float32)
+        cols = ["#3f5f45", "#34506e", "#6a4a32", "#6b6f73"]
+        n = noise(N, 24, 151, 3); st = noise(N, 64, 152, 2)
+        for k, c in enumerate(cols):
+            x0, y0 = (k % 2) * 0.5, (k // 2) * 0.5
+            m = (u >= x0) & (u < x0 + 0.5) & (v >= y0) & (v < y0 + 0.5)
+            lu, lv = (u - x0) * 2, (v - y0) * 2
+            rib = 0.5 + 0.5 * np.cos(lu * 2 * np.pi * 14)
+            frame = (lu < 0.04) | (lu > 0.96) | (lv < 0.03) | (lv > 0.97) | (np.abs(lu - 0.5) < 0.012)
+            rust = (st > 0.62) & (lv < 0.35 + 0.3 * n)
+            col = hx(c) * (0.85 + 0.15 * rib + 0.1 * n)[..., None]
+            col[rust] = col[rust] * 0.6 + hx("#7a4b2a") * 0.4
+            col[frame] = hx("#2a2c2e")
+            a[m] = col[m]; h[m] = (rib * 0.4 + frame * 0.6)[m]; r[m] = np.where(rust, 0.85, 0.5)[m]
+        return a, h, r
+    u, v = grid_xy()
+    facade("gates", 1.0, 1.0, gates, [], extra=lambda a, h, r, m, uu, vv: m.__setitem__(slice(None), 0.35), seed=151, strength=3)
+
     # ── vegetation: bark + leaf cluster cards (RGBA) ──
     u, v = grid_xy(512)
     n = noise(512, 4, 121, 4)
@@ -364,4 +384,11 @@ if __name__ == "__main__":
         globals()["facade"] = lambda *a, **k: None
         globals()["save"] = lambda *a, **k: None
         globals()["leaf_card"] = lambda *a, **k: None
+    if "--only" in sys.argv:
+        import re
+        want = sys.argv[sys.argv.index("--only") + 1]
+        _fac, _sv = facade, save
+        globals()["facade"] = lambda name, *a, **k: _fac(name, *a, **k) if name == want else None
+        globals()["leaf_card"] = lambda *a, **k: None
+        globals()["sign"] = lambda *a, **k: None
     build_all()

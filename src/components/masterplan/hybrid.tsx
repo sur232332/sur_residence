@@ -22,7 +22,7 @@ export const HERO_FILES = {
 export const PROP_FILES = {
   sedan: '/models/car_sedan.glb', suv: '/models/car_suv.glb',
   oak: '/models/tree_oak.glb', park: '/models/tree_park.glb', poplar: '/models/tree_poplar.glb', cards: '/models/tree_cards.glb',
-  residential: '/models/residential_tuff.glb', props: '/models/courtyard_props.glb', playhouse: '/models/playhouse.glb',
+  residential: '/models/residential_tuff.glb', props: '/models/courtyard_props.glb', playhouse: '/models/playhouse.glb', garage: '/models/garage_row.glb',
 } as const;
 export type HeroKey = keyof typeof HERO_FILES;
 
@@ -302,7 +302,7 @@ export const CardTrees: React.FC<{ list: number[][]; fallback: React.ReactNode }
 );
 
 /** courtyard_props.glb: one root node per prop (Bench, Lamp, BusShelter, Fountain, Slide, Swing, Goal), each instanced */
-export interface PropPlace { x: number; z: number; ry: number; s?: number }
+export interface PropPlace { x: number; z: number; ry: number; s?: number; y?: number }
 const PropsInner: React.FC<{ url: string; sets: Record<string, PropPlace[]> }> = ({ url, sets }) => {
   const { scene } = useModel(url);
   const group = useMemo(() => {
@@ -315,7 +315,7 @@ const PropsInner: React.FC<{ url: string; sets: Record<string, PropPlace[]> }> =
         const inst = new THREE.InstancedMesh(pt.geo, pt.mat, places.length);
         places.forEach((p, i) => {
           const k = p.s ?? 1;
-          T.makeTranslation(p.x, 0.04, p.z); R.makeRotationY(p.ry); S.makeScale(k, k, k);
+          T.makeTranslation(p.x, p.y ?? 0.04, p.z); R.makeRotationY(p.ry); S.makeScale(k, k, k);
           inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(pt.rel));
         });
         const transparent = (pt.mat as THREE.MeshStandardMaterial).transparent;

@@ -656,6 +656,36 @@ def culture_house():
     b.build("CultureHouse")
     export("culture_house.glb")
 
+# ───────────────────────── 9. Yerevan garage row (8 boxes, concrete + ribbed metal gates) ─────────────────────────
+def garage_row():
+    """8 typical Soviet/Yerevan lock-up garages: block walls, bitumen roof slab with drip edge, painted
+    ribbed metal double gates (2x2 colour atlas). Front (gates) = Blender -Y. 25.6 x 6 m, origin base centre."""
+    reset(); S = std_mats(); b = B()
+    wall = mat("GarageBlock", tex="concrete", tile=(4, 4))
+    gate = mat("GarageGate", tex="gates", tile=(1, 1))
+    n, gw, D, H = 8, 3.2, 6.0, 2.6
+    L = n * gw
+    b.box(wall, L, 0.25, H, 0, D / 2 - 0.125, 0)                                   # back wall
+    for k in range(n + 1):                                                           # partition / side walls
+        b.box(wall, 0.25, D, H, -L / 2 + k * gw, 0, 0)
+    for k in range(n):                                                               # lintels above gates
+        b.box(wall, gw - 0.25, 0.25, 0.45, -L / 2 + (k + 0.5) * gw, -D / 2 + 0.125, H - 0.45)
+    b.box(S["roof"], L + 0.4, D + 0.5, 0.18, 0, -0.1, H, bevel=0.02)                # roof slab, front overhang
+    b.box(S["dark"], L + 0.42, 0.06, 0.08, 0, -D / 2 - 0.36, H + 0.05)             # drip edge
+    import random as _r
+    rr = _r.Random(3)
+    for k in range(n):
+        x = -L / 2 + (k + 0.5) * gw
+        cell = rr.randrange(4)
+        u0, v0 = (cell % 2) * 0.5, (cell // 2) * 0.5
+        w2, z1 = (gw - 0.25) / 2, H - 0.45
+        y = -D / 2 + 0.06
+        b.quad(gate, [(x - w2, y, 0.0), (x + w2, y, 0.0), (x + w2, y, z1), (x - w2, y, z1)],
+               uvs=((u0, v0), (u0 + 0.5, v0), (u0 + 0.5, v0 + 0.5), (u0, v0 + 0.5)))
+        b.box(S["dark"], 0.04, 0.05, 0.12, x + 0.25, y - 0.03, 1.05)                # handle / padlock
+    b.build("GarageRow_mesh", parent=empty("GarageRow"))
+    export("garage_row.glb")
+
 # ───────────────────────── cars (lofted curved body, separate wheels) ─────────────────────────
 def car(kind):
     reset()
@@ -1012,7 +1042,7 @@ def tree_cards():
     export("tree_cards.glb", fmt="WEBP")
 
 
-ALL = dict(yerevan_city=yerevan_city, culture_house=culture_house, golds_gym=golds_gym, polyclinic=polyclinic, avan_view=avan_view,
+ALL = dict(yerevan_city=yerevan_city, culture_house=culture_house, garage_row=garage_row, golds_gym=golds_gym, polyclinic=polyclinic, avan_view=avan_view,
            residential_tuff=residential_tuff, school=school, daycare=daycare,
            car_sedan=lambda: car("sedan"), car_suv=lambda: car("suv"),
            tree_oak=lambda: tree("oak"), tree_poplar=lambda: tree("poplar"), tree_cards=tree_cards, courtyard_props=courtyard_props)

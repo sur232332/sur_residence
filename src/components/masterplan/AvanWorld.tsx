@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AvanData, BUILDING_AMENITY, buildBuildings, buildExtras, buildGround, buildRoads, heroIndices, heroPlacement, makeFacadeTexture, makePitchTexture, makeMosaicTexture, makeModernTexture, makeBasketballTexture, makeTennisTexture, makeRibbonTexture } from './avanBuild';
 import { CardTrees, CustomGLBModel, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
+import { CULTURE, CultureGarden, DistrictLabels, HouseNumbers, SunkenYard, carveBabajanyan, gardenBenches, gardenTrees, garagePlaces, groundWithPit, useAvanNumbers } from './babajanyan';
 import { CAR_COL, CarFleet, CarSpec, G, Inst, M, Place, makePath } from './StreetProps';
 
 
@@ -119,7 +120,9 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
         const p = heroPlacement(data, idx[k]);
         // OSM level counts are unreliable for the supermarket -> keep the model's own proportions in height
         return { key: k, i: idx[k], url: HERO_FILES[k], ...p, fit: { len: p.len, depth: p.depth, h: KEEP_H.has(k) ? undefined : p.h } };
-      });
+      })
+      // Avan House of Culture: right next to Gold's Gym (Babajanyan 18/13 / 19/9), entrance towards the street
+      .concat(models.has(HERO_FILES.culture) ? [{ key: 'culture' as HeroKey, i: -1, url: HERO_FILES.culture, x: CULTURE.x, z: CULTURE.z, ry: CULTURE.ry, len: CULTURE.len, depth: CULTURE.depth, h: 12, fit: { len: CULTURE.len, depth: CULTURE.depth, h: undefined } }] : []);
   }, [data, models]);
   // typical 7-10 storey rectangular panel blocks -> one instanced residential_tuff.glb, fitted per footprint
   const blocks = useMemo(() => {
@@ -171,11 +174,12 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
     };
   }, []);
   const cityMats = useMemo(() => getCityMaterials(), []);
+  const nums = useAvanNumbers();
   const grass = useMemo(() => {
     const tex = loadConfiguredTexture('/textures/grass/diff.jpg', true, 1, 1, 8);
     return new THREE.MeshStandardMaterial({ map: tex, color: '#b9b784', roughness: 1 });
   }, []);
-  const groundGeo = useMemo(() => buildGround(16000, 8), []);
+  const groundGeo = useMemo(() => groundWithPit(16000, 8), []);
 
   useFrame((_, dt) => {
     const n = getWaterNormal();
@@ -227,8 +231,9 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       benchW.push({ x, z, y: 0.04, ry, color: WOODS[i % WOODS.length] });
       benchL.push({ x, z, y: 0.04, ry });
     });
-    const treesA = [...built.extras.trees, ...data.treeA].slice(0, 460);
-    const treesRest = [...data.treeA.slice(460 - built.extras.trees.length).map(([x, z, s]) => [x, z, s * 4.6]), ...data.treeB];
+    const parkTrees = [...built.extras.trees, ...gardenTrees()];
+    const treesA = [...parkTrees, ...data.treeA].slice(0, 460);
+    const treesRest = [...data.treeA.slice(460 - parkTrees.length).map(([x, z, s]) => [x, z, s * 4.6]), ...data.treeB];
     const pg: THREE.BufferGeometry[] = data.pitch.map(([x, z, ry]) =>
       new THREE.PlaneGeometry(18, 28).rotateX(-Math.PI / 2).rotateY(ry).translate(x, 0.11, z));
     const pitchGeo = pg.length ? mergeGeometries(pg, false) : null;
@@ -262,7 +267,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
     const goals: PropPlace[] = [];
     data.pitch.forEach(([x, z, ry]) => [-1, 1].forEach((sg) => goals.push(P(x + sg * 12.2 * Math.sin(ry), z + sg * 12.2 * Math.cos(ry), ry + (sg > 0 ? Math.PI : 0)))));
     const props: Record<string, PropPlace[]> = {
-      Bench: [...data.benches.map(([x, z, ry]) => P(x, z, ry)), ...parkBenches],
+      Bench: [...data.benches.map(([x, z, ry]) => P(x, z, ry)), ...parkBenches, ...gardenBenches()],
       Lamp: lampsAll.map(([x, z, ry]) => P(x, z, ry)),
       BusShelter: data.bus.map(([x, z, ry]) => P(x, z, ry)),
       Fountain: [P(px, pz, 0)],
@@ -271,7 +276,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       Goal: goals,
     };
     const playhouse = { PlayHouse: [P(gx + 4, gz - 3, 0)] };
-    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest, props, playhouse };
+    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest, props, playhouse, nPark: parkTrees.length };
   }, [data, built, heroes, models]);
 
   return (
@@ -306,9 +311,14 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       {heroes.map((h) => (
         <CustomGLBModel key={h.key} url={h.url} position={[h.x, 0, h.z]} rotationY={h.ry} fit={h.fit} onClick={h.key !== 'avanview' && h.key !== 'culture' && onSelect ? () => onSelect(h.key) : undefined} />
       ))}
+      <SunkenYard asphalt={mats.asphalt} walk={mats.walk} />
+      <CultureGarden walk={mats.walk} />
+      {models.has(PROP_FILES.garage) && <GlbProps url={PROP_FILES.garage} sets={{ GarageRow: garagePlaces() }} fallback={null} />}
+      {nums && <DistrictLabels list={nums.d} />}
+      {nums && <HouseNumbers list={nums.n} />}
       {models.has(PROP_FILES.playhouse) && <GlbProps url={PROP_FILES.playhouse} sets={L.playhouse} fallback={null} />}
       {models.has(PROP_FILES.props) ? <GlbProps sets={L.props} fallback={<ProceduralProps L={L} />} /> : <ProceduralProps L={L} />}
-      {models.has(PROP_FILES.oak) ? <GlbTrees list={models.has(PROP_FILES.park) ? L.treesA.slice(built.extras.trees.length) : L.treesA} park={models.has(PROP_FILES.park) ? L.treesA.slice(0, built.extras.trees.length) : undefined} fallback={<BlobTrees list={blobList(L.treesA)} />} /> : <BlobTrees list={blobList(L.treesA)} />}
+      {models.has(PROP_FILES.oak) ? <GlbTrees list={models.has(PROP_FILES.park) ? L.treesA.slice(L.nPark) : L.treesA} park={models.has(PROP_FILES.park) ? L.treesA.slice(0, L.nPark) : undefined} fallback={<BlobTrees list={blobList(L.treesA)} />} /> : <BlobTrees list={blobList(L.treesA)} />}
       {models.has(PROP_FILES.cards) ? <CardTrees list={L.treesRest} fallback={<BlobTrees list={L.treesRest} />} /> : <BlobTrees list={L.treesRest} />}
       <OuterFill hx={hx} hz={hz} cards={models.has(PROP_FILES.cards)} />
     </group>
@@ -385,7 +395,7 @@ export const AvanWorld: React.FC<{ onReady?: () => void; onSelect?: (id: string)
   const models = useModelAvailability();
   useEffect(() => {
     let live = true;
-    fetch('/data/avan.json').then((r) => r.json()).then((d: AvanData) => { if (live) setData(d); }).catch((e) => console.error('[Avan] data', e));
+    fetch('/data/avan.json').then((r) => r.json()).then((d: AvanData) => { if (live) setData(carveBabajanyan(d)); }).catch((e) => console.error('[Avan] data', e));
     return () => { live = false; };
   }, []);
   useEffect(() => { if (data && models) onReady?.(); }, [data, models, onReady]);
