@@ -7,8 +7,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { AvanData, BUILDING_AMENITY, buildBuildings, buildExtras, buildGround, buildRoads, heroIndices, heroPlacement, makeFacadeTexture, makePitchTexture, makeMosaicTexture, makeModernTexture, makeBasketballTexture, makeTennisTexture, makeRibbonTexture } from './avanBuild';
 import { CardTrees, CustomGLBModel, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
 import { applyFlatZones, elev, loadTerrain, minElev, terrainGeometry, terrainReady, withHole } from './terrain';
-import { PIT, flatZones } from './babajanyan';
-import { CULTURE, CultureGarden, DistrictLabels, HouseNumbers, SunkenYard, carveBabajanyan, gardenBenches, gardenTrees, garagePlaces, groundWithPit, useAvanNumbers } from './babajanyan';
+import { PIT, SOUTH_PIT, flatZones } from './babajanyan';
+import { CULTURE, CultureGarden, DistrictLabels, HouseNumbers, StreetLabels, SunkenYard, carveBabajanyan, gardenBenches, gardenTrees, garagePlaces, groundWithPit, useAvanNumbers } from './babajanyan';
 import { generateCourtyardFill } from './courtyardFill';
 import { CAR_COL, CarFleet, CarSpec, G, Inst, M, Place, makePath } from './StreetProps';
 
@@ -205,7 +205,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
     const tex = loadConfiguredTexture('/textures/grass/diff.jpg', true, 1, 1, 8);
     // Clean 2GIS sunlit meadow green
     const m = new THREE.MeshStandardMaterial({ map: tex, color: '#b4ce8c', roughness: 0.98 });
-    return terrainReady() ? withHole(m, PIT) : m;   // the garage yard is cut out of the terrain
+    return terrainReady() ? withHole(m, [PIT, SOUTH_PIT]) : m;   // northern + southern garage yards cut cleanly out of terrain
   }, []);
   const groundGeo = useMemo(() => (terrainReady() ? terrainGeometry(8) : groundWithPit(16000, 8)), []);
 
@@ -356,6 +356,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       <CultureGarden walk={mats.walk} />
       {models.has(PROP_FILES.garage) && <GlbProps url={PROP_FILES.garage} sets={{ GarageRow: garagePlaces() }} fallback={null} />}
       {nums && <DistrictLabels list={nums.d} />}
+      <StreetLabels />
       {nums && <HouseNumbers list={nums.n} />}
       {models.has(PROP_FILES.playhouse) && <GlbProps url={PROP_FILES.playhouse} sets={L.playhouse} fallback={null} />}
       {models.has(PROP_FILES.props) ? <GlbProps sets={L.props} fallback={<ProceduralProps L={L} />} /> : <ProceduralProps L={L} />}

@@ -126,16 +126,23 @@ export function terrainGeometry(tile: number, skirt = 8000) {
   return geo;
 }
 
-/** cut a rectangular hole (world x0..x1, z0..z1) out of a ground material in the fragment shader */
-export function withHole(mat: THREE.MeshStandardMaterial, r: { x0: number; x1: number; z0: number; z1: number }) {
+/** cut one or more rectangular holes (world x0..x1, z0..z1) out of a ground material in the fragment shader */
+export function withHole(
+  mat: THREE.MeshStandardMaterial,
+  rects: { x0: number; x1: number; z0: number; z1: number } | Array<{ x0: number; x1: number; z0: number; z1: number }>
+) {
+  const list = Array.isArray(rects) ? rects : [rects];
+  const cond = list
+    .map((r) => `(vWPosHole.x > ${r.x0.toFixed(1)} && vWPosHole.x < ${r.x1.toFixed(1)} && vWPosHole.z > ${r.z0.toFixed(1)} && vWPosHole.z < ${r.z1.toFixed(1)})`)
+    .join(' || ');
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPosHole;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPosHole = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPosHole;')
-      .replace('void main() {', `void main() {\n  if (vWPosHole.x > ${r.x0.toFixed(1)} && vWPosHole.x < ${r.x1.toFixed(1)} && vWPosHole.z > ${r.z0.toFixed(1)} && vWPosHole.z < ${r.z1.toFixed(1)}) discard;`);
+      .replace('void main() {', `void main() {\n  if (${cond}) discard;`);
   };
-  mat.customProgramCacheKey = () => 'hole' + r.x0 + r.z0;
+  mat.customProgramCacheKey = () => 'holes_' + list.map((r) => `${r.x0}_${r.z0}`).join('_');
   return mat;
 }

@@ -14,14 +14,17 @@ import { FlatZone, elev } from './terrain';
  * World: metres, x east, z south (same projection as scripts/avan/build_avan.py).
  */
 export const PIT = { x0: 478, x1: 588, z0: -414, z1: -310, depth: 3.5 };
+// Southern garage cooperative ("Փոսը") directly between 18/13 (z=-220) and 15/16/17/18 (z=-184..-163)
+export const SOUTH_PIT = { x0: 556, x1: 632, z0: -218, z1: -197, depth: 1.9 };
 export const RAMP = { x0: 512, x1: 526, zTop: PIT.z1, zBot: PIT.z1 - 26 }; // on the real OSM service lanes (x 513 / 527)
-// Directly attached to Gold's Gym's west wall (x = 575.7, z = -246.6..-220.2): 0 m gap
-export const CULTURE = { x: 555.7, z: -233.4, ry: Math.PI, len: 40, depth: 26.2 };
+// Directly attached to Gold's Gym's west side (x = 575.7, z = -246.6..-220.2), angled along Alma-Ata St. (SW->NE)
+export const CULTURE = { x: 556.5, z: -231.5, ry: Math.PI - 0.36, len: 38, depth: 24 };
 export const GARDEN = { x0: 530, x1: 636, z0: -265, z1: -248 };
 
 const inRect = (x: number, z: number, x0: number, x1: number, z0: number, z1: number, m = 0) =>
   x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
-const inPit = (x: number, z: number, m = 0) => inRect(x, z, PIT.x0, PIT.x1, PIT.z0, PIT.z1, m);
+const inPit = (x: number, z: number, m = 0) =>
+  inRect(x, z, PIT.x0, PIT.x1, PIT.z0, PIT.z1, m) || inRect(x, z, SOUTH_PIT.x0, SOUTH_PIT.x1, SOUTH_PIT.z0, SOUTH_PIT.z1, m);
 const inCulture = (x: number, z: number, m = 0) =>
   inRect(x, z, CULTURE.x - CULTURE.len / 2, CULTURE.x + CULTURE.len / 2, CULTURE.z - CULTURE.depth / 2, CULTURE.z + CULTURE.depth / 2, m);
 const inGarden = (x: number, z: number) => inRect(x, z, GARDEN.x0, GARDEN.x1, GARDEN.z0, GARDEN.z1);
@@ -93,7 +96,7 @@ export function groundWithPit(size: number, tile: number) {
   return g;
 }
 
-/** placements for garage_row.glb: double rows along z, facing the service lanes */
+/** placements for garage_row.glb: northern pit rows + southern garage cooperative between 18/13 and 15/16/18 */
 export function garagePlaces() {
   const cols: [number, number][] = [[484, 1], [497, -1], [503, 1], [516, -1], [522, 1], [535, -1], [541, 1], [554, -1], [560, 1]];
   const zs = [-392.2, -363.2, -334.2];
@@ -102,6 +105,12 @@ export function garagePlaces() {
     if (z > RAMP.zBot - 13 && x > RAMP.x0 - 3 && x < RAMP.x1 + 3) return; // keep the ramp landing free
     out.push({ x, z, ry: f > 0 ? Math.PI / 2 : -Math.PI / 2, y: -PIT.depth });
   }));
+  // Southern garage cooperative ("Փոսը") between 18/13 and residential blocks 15, 16, 17, 18 with central thru-lane
+  const southXs = [571, 595, 619];
+  for (const sx of southXs) {
+    out.push({ x: sx, z: SOUTH_PIT.z0 + 3.2, ry: 0, y: -SOUTH_PIT.depth });
+    out.push({ x: sx, z: SOUTH_PIT.z1 - 3.2, ry: Math.PI, y: -SOUTH_PIT.depth });
+  }
   return out;
 }
 
@@ -180,6 +189,29 @@ export const SunkenYard: React.FC<{ asphalt: THREE.Material; walk: THREE.Materia
       <mesh position={[(RAMP.x0 + RAMP.x1) / 2, -D / 2, (RAMP.zTop + RAMP.zBot) / 2]} rotation-x={-Math.PI / 2 - rampAng} material={walk} receiveShadow>
         <planeGeometry args={[RAMP.x1 - RAMP.x0, Math.hypot(rampLen, D)]} />
       </mesh>
+    </group>
+
+    {/* Southern sunken garage cooperative ("Փոսը") between 18/13 and 15/16/17/18 with central thru-lane */}
+    <group position-y={elev((SOUTH_PIT.x0 + SOUTH_PIT.x1) / 2, (SOUTH_PIT.z0 + SOUTH_PIT.z1) / 2)}>
+      <mesh
+        position={[(SOUTH_PIT.x0 + SOUTH_PIT.x1) / 2, -SOUTH_PIT.depth, (SOUTH_PIT.z0 + SOUTH_PIT.z1) / 2]}
+        rotation-x={-Math.PI / 2}
+        material={asphalt}
+        receiveShadow
+      >
+        <planeGeometry args={[SOUTH_PIT.x1 - SOUTH_PIT.x0, SOUTH_PIT.z1 - SOUTH_PIT.z0]} />
+      </mesh>
+      {/* North & South retaining walls of the southern garage yard (west & east ends open for thru-driveways) */}
+      {[SOUTH_PIT.z0 - 0.22, SOUTH_PIT.z1 + 0.22].map((wz, idx) => (
+        <group key={idx}>
+          <mesh position={[(SOUTH_PIT.x0 + SOUTH_PIT.x1) / 2, -SOUTH_PIT.depth / 2, wz]} material={mats.wall} castShadow receiveShadow>
+            <boxGeometry args={[SOUTH_PIT.x1 - SOUTH_PIT.x0 + 0.5, SOUTH_PIT.depth + 0.12, 0.44]} />
+          </mesh>
+          <mesh position={[(SOUTH_PIT.x0 + SOUTH_PIT.x1) / 2, 0.08, wz]} material={mats.coping} castShadow>
+            <boxGeometry args={[SOUTH_PIT.x1 - SOUTH_PIT.x0 + 0.6, 0.16, 0.56]} />
+          </mesh>
+        </group>
+      ))}
     </group>
     </>
   );
@@ -305,6 +337,28 @@ export const DistrictLabels: React.FC<{ list: Numbers['d'] }> = ({ list }) => (
         </Html>
       );
     })}
+  </>
+);
+
+const STREETS_2GIS: Array<[number, number, string]> = [
+  [468, -196, 'Ալմա-Աթայի փողոց'],
+  [574, -274, 'Մարշալ Բաբաջանյան փողոց'],
+  [140, -246, 'Մարշալ Բաբաջանյան փողոց'],
+  [765, 92, 'Մարշալ Խուդյակովի փողոց'],
+  [885, -108, 'Մարշալ Խուդյակովի փողոց'],
+  [-260, -155, 'Աճառյան փողոց'],
+];
+
+/** Clean 2GIS-style street name badges along Avan's main arteries */
+export const StreetLabels: React.FC = () => (
+  <>
+    {STREETS_2GIS.map(([x, z, name], i) => (
+      <Html key={i} position={[x, elev(x, z) + 6.5, z]} center zIndexRange={[7, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="whitespace-nowrap rounded-md border border-slate-700/25 bg-white/85 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-slate-800 shadow-sm backdrop-blur-[2px]">
+          {name}
+        </div>
+      </Html>
+    ))}
   </>
 );
 

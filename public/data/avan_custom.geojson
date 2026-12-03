@@ -4,33 +4,153 @@
   "features": [
     {
       "type": "Feature",
-      "id": "babajanyan_gazebo_1",
-      "properties": {
-        "type": "gazebo",
-        "rotationDeg": 0,
-        "scale": 1,
-        "x": 546,
-        "z": -256
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [44.577424, 40.2203]
-      }
+      "id": "alma_ata_park_gazebo",
+      "properties": { "type": "gazebo", "rotationDeg": 20, "scale": 1, "x": 546, "z": -256 },
+      "geometry": { "type": "Point", "coordinates": [44.577424, 40.2203] }
     },
     {
       "type": "Feature",
-      "id": "babajanyan_bench_1",
-      "properties": {
-        "type": "bench",
-        "rotationDeg": 180,
-        "scale": 1,
-        "x": 572,
-        "z": -254
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [44.57773, 40.220282]
-      }
+      "id": "alma_ata_park_bench_1",
+      "properties": { "type": "bench", "rotationDeg": 180, "scale": 1, "x": 572, "z": -254 },
+      "geometry": { "type": "Point", "coordinates": [44.57773, 40.220282] }
+    },
+    {
+      "type": "Feature",
+      "id": "alma_ata_park_bench_2",
+      "properties": { "type": "bench", "rotationDeg": 160, "scale": 1, "x": 520, "z": -248 },
+      "geometry": { "type": "Point", "coordinates": [44.577118, 40.220228] }
+    },
+    {
+      "type": "Feature",
+      "id": "alma_ata_park_lamp",
+      "properties": { "type": "lamp", "rotationDeg": 0, "scale": 1, "x": 532, "z": -252 },
+      "geometry": { "type": "Point", "coordinates": [44.577259, 40.220264] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_15_16_18_playhouse",
+      "properties": { "type": "playhouse", "rotationDeg": 15, "scale": 1, "x": 552, "z": -148 },
+      "geometry": { "type": "Point", "coordinates": [44.577494, 40.21933] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_15_16_18_swing",
+      "properties": { "type": "swing", "rotationDeg": 30, "scale": 1, "x": 540, "z": -142 },
+      "geometry": { "type": "Point", "coordinates": [44.577353, 40.219276] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_15_16_18_gazebo",
+      "properties": { "type": "gazebo", "rotationDeg": 0, "scale": 1, "x": 566, "z": -136 },
+      "geometry": { "type": "Point", "coordinates": [44.577659, 40.219222] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_15_16_18_bench",
+      "properties": { "type": "bench", "rotationDeg": 90, "scale": 1, "x": 546, "z": -134 },
+      "geometry": { "type": "Point", "coordinates": [44.577424, 40.219204] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_15_16_18_tree_1",
+      "properties": { "type": "tree", "rotationDeg": 0, "scale": 1.1, "x": 534, "z": -154 },
+      "geometry": { "type": "Point", "coordinates": [44.577282, 40.219383] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_15_16_18_tree_2",
+      "properties": { "type": "tree", "rotationDeg": 45, "scale": 1.0, "x": 574, "z": -128 },
+      "geometry": { "type": "Point", "coordinates": [44.577753, 40.21915] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_47_48_14_playhouse",
+      "properties": { "type": "playhouse", "rotationDeg": -20, "scale": 1, "x": 496, "z": -142 },
+      "geometry": { "type": "Point", "coordinates": [44.576835, 40.219276] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_47_48_14_bench",
+      "properties": { "type": "bench", "rotationDeg": 0, "scale": 1, "x": 486, "z": -136 },
+      "geometry": { "type": "Point", "coordinates": [44.576718, 40.219222] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_48_49_20_pitch",
+      "properties": { "type": "pitch", "rotationDeg": 15, "scale": 1, "x": 532, "z": -82 },
+      "geometry": { "type": "Point", "coordinates": [44.577259, 40.218737] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_48_49_20_gazebo",
+      "properties": { "type": "gazebo", "rotationDeg": 0, "scale": 1, "x": 560, "z": -96 },
+      "geometry": { "type": "Point", "coordinates": [44.577588, 40.218862] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_48_49_20_swing",
+      "properties": { "type": "swing", "rotationDeg": 45, "scale": 1, "x": 506, "z": -66 },
+      "geometry": { "type": "Point", "coordinates": [44.576953, 40.218593] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_48_49_20_lamp",
+      "properties": { "type": "lamp", "rotationDeg": 0, "scale": 1, "x": 546, "z": -74 },
+      "geometry": { "type": "Point", "coordinates": [44.577424, 40.218665] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_48_49_20_tree_1",
+      "properties": { "type": "tree", "rotationDeg": 0, "scale": 1.15, "x": 514, "z": -98 },
+      "geometry": { "type": "Point", "coordinates": [44.577047, 40.21888] }
+    },
+    {
+      "type": "Feature",
+      "id": "courtyard_48_49_20_tree_2",
+      "properties": { "type": "tree", "rotationDeg": 60, "scale": 1.05, "x": 566, "z": -76 },
+      "geometry": { "type": "Point", "coordinates": [44.577659, 40.218683] }
+    },
+    {
+      "type": "Feature",
+      "id": "park_17_1_pitch",
+      "properties": { "type": "pitch", "rotationDeg": 0, "scale": 1.05, "x": 344, "z": 152 },
+      "geometry": { "type": "Point", "coordinates": [44.575047, 40.216635] }
+    },
+    {
+      "type": "Feature",
+      "id": "park_17_1_playhouse",
+      "properties": { "type": "playhouse", "rotationDeg": 0, "scale": 1, "x": 350, "z": 184 },
+      "geometry": { "type": "Point", "coordinates": [44.575118, 40.216347] }
+    },
+    {
+      "type": "Feature",
+      "id": "park_17_1_gazebo",
+      "properties": { "type": "gazebo", "rotationDeg": 0, "scale": 1.1, "x": 334, "z": 182 },
+      "geometry": { "type": "Point", "coordinates": [44.574929, 40.216365] }
+    },
+    {
+      "type": "Feature",
+      "id": "park_17_1_bench_1",
+      "properties": { "type": "bench", "rotationDeg": 90, "scale": 1, "x": 362, "z": 164 },
+      "geometry": { "type": "Point", "coordinates": [44.575259, 40.216527] }
+    },
+    {
+      "type": "Feature",
+      "id": "park_17_1_lamp_1",
+      "properties": { "type": "lamp", "rotationDeg": 0, "scale": 1, "x": 360, "z": 148 },
+      "geometry": { "type": "Point", "coordinates": [44.575235, 40.21667] }
+    },
+    {
+      "type": "Feature",
+      "id": "park_17_1_tree_1",
+      "properties": { "type": "tree", "rotationDeg": 20, "scale": 1.2, "x": 326, "z": 134 },
+      "geometry": { "type": "Point", "coordinates": [44.574835, 40.216796] }
+    },
+    {
+      "type": "Feature",
+      "id": "park_17_1_tree_2",
+      "properties": { "type": "tree", "rotationDeg": 90, "scale": 1.15, "x": 364, "z": 192 },
+      "geometry": { "type": "Point", "coordinates": [44.575282, 40.216275] }
     }
   ]
 }
