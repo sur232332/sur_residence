@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AvanData } from './avanBuild';
+import { AvanData, findAvanView, heroPlacement } from './avanBuild';
+import { AMENITIES } from '@/config/avanAmenities';
+import { FlatZone, elev } from './terrain';
 
 /**
  * Marshal Babajanyan 18/13 block (40.220075, 44.578096 -> x 603, z -231):
@@ -13,8 +15,9 @@ import { AvanData } from './avanBuild';
  */
 export const PIT = { x0: 478, x1: 588, z0: -414, z1: -310, depth: 3.5 };
 export const RAMP = { x0: 512, x1: 526, zTop: PIT.z1, zBot: PIT.z1 - 26 }; // on the real OSM service lanes (x 513 / 527)
-export const CULTURE = { x: 545, z: -232, ry: Math.PI, len: 40, depth: 22 }; // entrance faces Babajanyan St. (north)
-export const GARDEN = { x0: 522, x1: 640, z0: -263, z1: -249 };
+// Directly attached to Gold's Gym's west wall (x = 575.7, z = -246.6..-220.2): 0 m gap
+export const CULTURE = { x: 555.7, z: -233.4, ry: Math.PI, len: 40, depth: 26.2 };
+export const GARDEN = { x0: 530, x1: 636, z0: -265, z1: -248 };
 
 const inRect = (x: number, z: number, x0: number, x1: number, z0: number, z1: number, m = 0) =>
   x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
@@ -23,19 +26,55 @@ const inCulture = (x: number, z: number, m = 0) =>
   inRect(x, z, CULTURE.x - CULTURE.len / 2, CULTURE.x + CULTURE.len / 2, CULTURE.z - CULTURE.depth / 2, CULTURE.z + CULTURE.depth / 2, m);
 const inGarden = (x: number, z: number) => inRect(x, z, GARDEN.x0, GARDEN.x1, GARDEN.z0, GARDEN.z1);
 
+/** terrain areas that must be level: hero buildings, park, playground, pitches, the Babajanyan block and garage yard */
+export function flatZones(d: AvanData): FlatZone[] {
+  const z: FlatZone[] = AMENITIES.map((a) => ({ x: a.x, z: a.z, hx: a.w + 6, hz: a.d + 6, margin: 20 }));
+  const v = findAvanView(d);
+  if (v >= 0) { const p = heroPlacement(d, v); z.push({ x: p.x, z: p.z, hx: p.len / 2 + 5, hz: p.depth / 2 + 5, ry: p.ry, margin: 16 }); }
+  const [px, pz, pw, pd] = d.park, [gx, gz, gw, gd] = d.play;
+  z.push({ x: px, z: pz, hx: pw / 2 + 4, hz: pd / 2 + 4, margin: 22 }, { x: gx, z: gz, hx: gw / 2 + 3, hz: gd / 2 + 3, margin: 18 });
+  d.pitch.forEach(([x, zz, ry]) => z.push({ x, z: zz, hx: 11, hz: 17, ry, margin: 14 }));
+  // Gold's Gym + House of Culture + triangular garden + Babajanyan St. north of Gold's Gym, and the garage yard
+  z.push({ x: 584, z: -248, hx: 68, hz: 34, margin: 18 });
+  z.push({ x: (PIT.x0 + PIT.x1) / 2, z: (PIT.z0 + PIT.z1) / 2 + 6, hx: (PIT.x1 - PIT.x0) / 2 + 6, hz: (PIT.z1 - PIT.z0) / 2 + 12, margin: 16 });
+  return z;
+}
+
+/** clip a road polyline against the pit instead of dropping the whole street (keeps roads north of Gold's Gym connected) */
+function clipRoadOutOfPit(road: [number, number, number[]]): [number, number, number[]][] {
+  const [c, w, f] = road;
+  const out: [number, number, number[]][] = [];
+  let cur: number[] = [];
+  for (let i = 0; i < f.length; i += 2) {
+    const x = f[i], z = f[i + 1];
+    if (inPit(x, z, 1.2)) {
+      if (cur.length >= 4) out.push([c, w, cur]);
+      cur = [];
+    } else {
+      cur.push(x, z);
+    }
+  }
+  if (cur.length >= 4) out.push([c, w, cur]);
+  return out;
+}
+
 /** remove everything that would float over the pit or stand inside the culture house / garden */
 export function carveBabajanyan(d: AvanData): AvanData {
   const cen = (f: number[]) => { let x = 0, z = 0; const n = f.length / 2; for (let i = 0; i < n; i++) { x += f[i * 2]; z += f[i * 2 + 1]; } return [x / n, z / n]; };
   const keepPt = (p: number[]) => !inPit(p[0], p[1], 2) && !inCulture(p[0], p[1], 3);
   const keepSoft = (p: number[]) => keepPt(p) && !inGarden(p[0], p[1]);
+  const clippedRoads: [number, number, number[]][] = [];
+  for (const rd of d.r) clippedRoads.push(...clipRoadOutOfPit(rd));
+  // Ensure the asphalt street directly north of Gold's Gym & Culture House is continuous with zero gap
+  clippedRoads.push([2, 13, [494, -269.4, 513.2, -270.3, 530.3, -271.1, 585.0, -274.2, 634.9, -277.8, 676.0, -280.5]]);
   return {
     ...d,
     // buildings: keep indices stable (other code addresses data.b by index) -> park removed ones underground
     b: d.b.map((b) => {
       const [x, z] = cen(b[2]);
-      return inPit(x, z, 1) || inCulture(x, z, 2) ? ([b[0], 0, [-9000, -9000, -8999, -9000, -8999, -8999], ...b.slice(3)] as unknown as typeof b) : b;
+      return inPit(x, z, 1) || inCulture(x, z, 1.5) ? ([b[0], 0, [-9000, -9000, -8999, -9000, -8999, -8999], ...b.slice(3)] as unknown as typeof b) : b;
     }),
-    r: d.r.filter(([, , f]) => { for (let i = 0; i < f.length; i += 2) if (inPit(f[i], f[i + 1], 3)) return false; return true; }),
+    r: clippedRoads,
     treeA: d.treeA.filter(keepSoft), treeB: d.treeB.filter(keepSoft),
     lamps: d.lamps.filter(keepPt), cars: d.cars.filter(keepSoft), benches: d.benches.filter(keepSoft),
     zebra: d.zebra.filter(keepPt), bus: d.bus.filter(keepPt),
@@ -106,8 +145,18 @@ export const SunkenYard: React.FC<{ asphalt: THREE.Material; walk: THREE.Materia
     [RAMP.x1 + T / 2, (RAMP.zTop + RAMP.zBot) / 2, T, RAMP.zTop - RAMP.zBot],
   ];
   const rampLen = RAMP.zTop - RAMP.zBot, rampAng = Math.atan2(D, rampLen);
+  const y0 = elev(cx, cz);
+  const apron = useMemo(() => {
+    const g = new THREE.PlaneGeometry(RAMP.x1 - RAMP.x0, 42, 2, 14).rotateX(-Math.PI / 2).translate((RAMP.x0 + RAMP.x1) / 2, 0, PIT.z1 + 21);
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) p.setY(i, elev(p.getX(i), p.getZ(i)) + 0.1);
+    g.computeVertexNormals();
+    return g;
+  }, []);
   return (
-    <group>
+    <>
+    <mesh geometry={apron} material={asphalt} receiveShadow />
+    <group position-y={y0}>
       {/* pit floor */}
       <mesh position={[cx, -D, cz]} rotation-x={-Math.PI / 2} material={asphalt} receiveShadow>
         <planeGeometry args={[W, Lz]} />
@@ -131,11 +180,8 @@ export const SunkenYard: React.FC<{ asphalt: THREE.Material; walk: THREE.Materia
       <mesh position={[(RAMP.x0 + RAMP.x1) / 2, -D / 2, (RAMP.zTop + RAMP.zBot) / 2]} rotation-x={-Math.PI / 2 - rampAng} material={walk} receiveShadow>
         <planeGeometry args={[RAMP.x1 - RAMP.x0, Math.hypot(rampLen, D)]} />
       </mesh>
-      {/* street-level apron joining the ramp to Babajanyan St. */}
-      <mesh position={[(RAMP.x0 + RAMP.x1) / 2, 0.05, PIT.z1 + 20]} rotation-x={-Math.PI / 2} material={asphalt} receiveShadow>
-        <planeGeometry args={[RAMP.x1 - RAMP.x0, 40]} />
-      </mesh>
     </group>
+    </>
   );
 };
 
@@ -158,33 +204,72 @@ const RailPosts: React.FC<{ mat: THREE.Material; walls: [number, number, number,
   return <instancedMesh ref={ref} args={[undefined, mat, pts.length]}><boxGeometry args={[0.05, 0.9, 0.05]} /></instancedMesh>;
 };
 
-/** garden in front of the culture house + gym: paved promenade, clipped hedges, flower beds */
+/** triangular park (Calisthenics park) in front of the Culture House + Gold's Gym */
 export const CultureGarden: React.FC<{ walk: THREE.Material }> = ({ walk }) => {
   const m = useMemo(() => ({
     hedge: new THREE.MeshStandardMaterial({ color: '#3f6a2c', roughness: 0.95 }),
     bed: new THREE.MeshStandardMaterial({ color: '#c9475a', roughness: 0.9 }),
+    pad: new THREE.MeshStandardMaterial({ color: '#c0593c', roughness: 0.92 }),
+    bar: new THREE.MeshStandardMaterial({ color: '#262b33', metalness: 0.75, roughness: 0.35 }),
+    accent: new THREE.MeshStandardMaterial({ color: '#eab308', metalness: 0.4, roughness: 0.4 }),
   }), []);
+  const triGeo = useMemo(() => {
+    const s = new THREE.Shape([
+      new THREE.Vector2(-48, -7.5),
+      new THREE.Vector2(48, -7.5),
+      new THREE.Vector2(36, 7.5),
+      new THREE.Vector2(-18, 7.5),
+    ]);
+    return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+  }, []);
   const w = GARDEN.x1 - GARDEN.x0, cx = (GARDEN.x0 + GARDEN.x1) / 2, cz = (GARDEN.z0 + GARDEN.z1) / 2;
   return (
-    <group>
-      <mesh position={[cx, 0.09, cz]} rotation-x={-Math.PI / 2} material={walk} receiveShadow>
-        <planeGeometry args={[w, 3.2]} />
-      </mesh>
+    <group position-y={elev(cx, cz)}>
+      {/* triangular / tapered paved park plaza */}
+      <mesh position={[cx, 0.08, cz]} geometry={triGeo} material={walk} receiveShadow />
+      {/* clipped hedges */}
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[cx, 0.4, cz + s * 3.4]} material={m.hedge} castShadow receiveShadow>
-          <boxGeometry args={[w - 6, 0.7, 0.8]} />
+        <mesh key={s} position={[cx, 0.4, cz + s * 4.6]} material={m.hedge} castShadow receiveShadow>
+          <boxGeometry args={[w - 16, 0.7, 0.75]} />
         </mesh>
       ))}
-      {[-45, -15, 15, 45].map((o) => (
+      {/* flower beds */}
+      {[-34, -10, 32].map((o) => (
         <mesh key={o} position={[cx + o, 0.18, cz]} material={m.bed} receiveShadow>
-          <cylinderGeometry args={[1.6, 1.7, 0.3, 20]} />
+          <cylinderGeometry args={[1.5, 1.6, 0.3, 20]} />
         </mesh>
       ))}
+      {/* Calisthenics outdoor workout zone */}
+      <group position={[cx + 12, 0.11, cz]}>
+        <mesh rotation-x={-Math.PI / 2} material={m.pad} receiveShadow>
+          <planeGeometry args={[11, 5.5]} />
+        </mesh>
+        {/* pull-up rig posts + crossbars */}
+        {[-3.2, -1.2, 0.8].map((px) => (
+          <mesh key={px} position={[px, 1.25, -0.8]} material={m.bar} castShadow>
+            <cylinderGeometry args={[0.05, 0.05, 2.5, 8]} />
+          </mesh>
+        ))}
+        <mesh position={[-2.2, 2.35, -0.8]} rotation-z={Math.PI / 2} material={m.accent} castShadow>
+          <cylinderGeometry args={[0.032, 0.032, 2.0, 8]} />
+        </mesh>
+        <mesh position={[-0.2, 2.05, -0.8]} rotation-z={Math.PI / 2} material={m.accent} castShadow>
+          <cylinderGeometry args={[0.032, 0.032, 2.0, 8]} />
+        </mesh>
+        {/* parallel dip bars */}
+        {[-0.45, 0.45].map((dz) => (
+          <group key={dz} position={[3.2, 0, dz]}>
+            <mesh position={[-0.9, 0.65, 0]} material={m.bar} castShadow><cylinderGeometry args={[0.04, 0.04, 1.3, 8]} /></mesh>
+            <mesh position={[0.9, 0.65, 0]} material={m.bar} castShadow><cylinderGeometry args={[0.04, 0.04, 1.3, 8]} /></mesh>
+            <mesh position={[0, 1.28, 0]} rotation-z={Math.PI / 2} material={m.accent} castShadow><cylinderGeometry args={[0.03, 0.03, 1.85, 8]} /></mesh>
+          </group>
+        ))}
+      </group>
     </group>
   );
 };
-export const gardenTrees = () => [-52, -36, -20, -4, 12, 28, 44].map((o, i) => [(GARDEN.x0 + GARDEN.x1) / 2 + o, GARDEN.z0 + 1.2 + (i % 2) * 11.6, 0.8, 0]);
-export const gardenBenches = () => [-30, 0, 30].map((o) => ({ x: (GARDEN.x0 + GARDEN.x1) / 2 + o, z: (GARDEN.z0 + GARDEN.z1) / 2 + 2.1, ry: Math.PI }));
+export const gardenTrees = () => [-46, -30, -16, 2, 22, 38, 48].map((o, i) => [(GARDEN.x0 + GARDEN.x1) / 2 + o, GARDEN.z0 + 1.4 + (i % 2) * 13.0, 0.8, 0]);
+export const gardenBenches = () => [-26, 2, 26].map((o) => ({ x: (GARDEN.x0 + GARDEN.x1) / 2 + o, z: (GARDEN.z0 + GARDEN.z1) / 2 + 2.6, ry: Math.PI }));
 
 // ───────────── subdistrict badges + house numbers ─────────────
 interface Numbers { n: [number, number, number, string][]; d: [number, number, string, number][] }
@@ -198,16 +283,28 @@ export function useAvanNumbers() {
   return d;
 }
 
+// Explicit separation offsets so Hovhannisyan & Isahakyan never overlap in 3D or 2D views
+const DISTRICT_OFFSET: Record<string, [number, number, number]> = {
+  'Հովհաննիսյան թաղամաս': [105, -95, 68],
+  'Իսահակյան թաղամաս': [-85, 90, 42],
+  'Չարենց թաղամաս': [40, -30, 56],
+  'Դուրյան թաղամաս': [0, 20, 52],
+  'Ավան-Առինջ': [0, 0, 54],
+};
+
 export const DistrictLabels: React.FC<{ list: Numbers['d'] }> = ({ list }) => (
   <>
-    {list.map(([x, z, name], i) => (
-      // alternate heights: Hovhannisyan / Isahakyan / Charents anchors are close together in the east
-      <Html key={name} position={[x, 50 + (i % 2) * 45, z]} center zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="whitespace-nowrap rounded-xl border border-amber-200/40 bg-slate-950/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-100 shadow-lg backdrop-blur-sm sm:text-xs">
-          {name}
-        </div>
-      </Html>
-    ))}
+    {list.map(([x, z, name], i) => {
+      const [ox, oz, lift] = DISTRICT_OFFSET[name] ?? [0, 0, 50 + (i % 2) * 35];
+      const lx = x + ox, lz = z + oz;
+      return (
+        <Html key={name} position={[lx, elev(lx, lz) + lift, lz]} center zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="whitespace-nowrap rounded-xl border border-amber-200/40 bg-slate-950/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-100 shadow-lg backdrop-blur-sm sm:text-xs">
+            {name}
+          </div>
+        </Html>
+      );
+    })}
   </>
 );
 
@@ -216,6 +313,11 @@ export const HouseNumbers: React.FC<{ list: Numbers['n'] }> = ({ list }) => {
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3 } | null;
   const [shown, setShown] = useState<number[]>([]);
   const last = useRef({ t: 0, key: '' });
+  // Hide 18/13 (Gold's Gym / Culture House main badge) and any roof number directly under a main amenity badge
+  const filtered = useMemo(
+    () => list.filter(([x, z, , n]) => n !== '18/13' && !AMENITIES.some((a) => (a.x - x) ** 2 + (a.z - z) ** 2 < 24 * 24)),
+    [list]
+  );
   useFrame(({ camera, clock }) => {
     if (clock.elapsedTime - last.current.t < 0.35) return;
     last.current.t = clock.elapsedTime;
@@ -226,7 +328,7 @@ export const HouseNumbers: React.FC<{ list: Numbers['n'] }> = ({ list }) => {
     if (dist < 340) {
       const R = Math.min(240, dist * 0.9);
       const c: [number, number][] = [];
-      list.forEach(([x, z], i) => { const d2 = (x - tgt.x) ** 2 + (z - tgt.z) ** 2; if (d2 < R * R) c.push([d2, i]); });
+      filtered.forEach(([x, z], i) => { const d2 = (x - tgt.x) ** 2 + (z - tgt.z) ** 2; if (d2 < R * R) c.push([d2, i]); });
       pick = c.sort((a, b) => a[0] - b[0]).slice(0, 60).map(([, i]) => i);
     }
     const key = pick.join(',');
@@ -235,9 +337,9 @@ export const HouseNumbers: React.FC<{ list: Numbers['n'] }> = ({ list }) => {
   return (
     <>
       {shown.map((i) => {
-        const [x, z, h, n] = list[i];
+        const [x, z, h, n] = filtered[i];
         return (
-          <Html key={i} position={[x, h + 1.2, z]} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
+          <Html key={i} position={[x, elev(x, z) + h + 1.2, z]} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
             <div className="rounded-md border border-slate-900/20 bg-white/90 px-1.5 py-px text-[10px] font-bold leading-tight text-slate-900 shadow">{n}</div>
           </Html>
         );

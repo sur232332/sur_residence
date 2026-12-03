@@ -2,6 +2,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Html, MapControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
+import { elev } from './terrain';
 import { AMENITIES, Amenity, AmenityId, MAP_HALF, OVERVIEW } from '@/config/avanAmenities';
 import { AMENITY_ICONS } from '@/components/ui/AmenityBar';
 import { PostFX } from './PostFX';
@@ -16,7 +17,9 @@ export type MapCommand = { nonce: number } & (
 
 export type NodeMap = Record<string, THREE.Object3D>;
 const MIN_DIST = 18;
-const MAX_DIST = 2100;
+/** park + playground, polyclinic + school, and sports + culture stand close together -> stagger their badges so they never overlap */
+const LABEL_LIFT: Record<string, number> = { square: 0, playground: 26, hospital: 0, school: 24, shopping: 0, daycare: 0, sports: 0, culture: 22 };
+const MAX_DIST = 2700;
 /** phones / tablets: lighter render */
 const LOW = typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768);
 const GOLD = '#f5c451';
@@ -47,7 +50,7 @@ const Labels: React.FC<{ selectedId: AmenityId | null; onSelect: (id: AmenityId)
       const Icon = AMENITY_ICONS[a.id];
       const sel = a.id === selectedId;
       return (
-        <Html key={a.id} position={[a.x, a.h + 1.5, a.z]} zIndexRange={sel ? [19, 18] : [15, 0]} style={{ pointerEvents: 'none' }}>
+        <Html key={a.id} position={[a.x, elev(a.x, a.z) + a.h + 1.5 + LABEL_LIFT[a.id], a.z]} zIndexRange={sel ? [19, 18] : [15, 0]} style={{ pointerEvents: 'none' }}>
           <div className="flex -translate-x-1/2 -translate-y-full flex-col items-center" style={{ pointerEvents: 'auto' }}>
             <button
               type="button"
@@ -95,7 +98,7 @@ const Highlight: React.FC<{ a: Amenity | null }> = ({ a }) => {
   });
   if (!a || !edges) return null;
   return (
-    <group position={[a.x, 0, a.z]}>
+    <group position={[a.x, elev(a.x, a.z), a.z]}>
       <lineSegments geometry={edges} renderOrder={10}>
         <lineBasicMaterial color={GOLD} depthTest={false} transparent opacity={0.95} />
       </lineSegments>
@@ -114,6 +117,7 @@ const Highlight: React.FC<{ a: Amenity | null }> = ({ a }) => {
 // ───────────────────────── shadows are static: render the shadow map only a few times ─────────────────────────
 const ShadowBake: React.FC = () => {
   const gl = useThree((s) => s.gl);
+  if (import.meta.env.DEV) (window as unknown as { __avanGL: unknown }).__avanGL = gl; // dev: renderer.info for perf checks
   const next = useRef(0);
   const marks = [0.15, 1, 3, 6, 12];
   useEffect(() => {
@@ -159,7 +163,7 @@ const CameraRig: React.FC<{ command: MapCommand | null; shift: boolean }> = ({ c
     } else if (command.type === 'fly') {
       const a = AMENITIES.find((x) => x.id === command.id);
       if (!a) return;
-      const target = new THREE.Vector3(a.x, Math.min(a.h * 0.4, 14), a.z);
+      const target = new THREE.Vector3(a.x, elev(a.x, a.z) + Math.min(a.h * 0.4, 14), a.z);
       const dist = (Math.max(a.w, a.d) * 1.9 + a.h * 0.9 + 22) * k;
       const dir = new THREE.Vector3(...(a.view ?? [-0.55, 0.62, 0.6])).normalize();
       const toP = target.clone().add(dir.multiplyScalar(dist));
@@ -255,7 +259,7 @@ export const MasterplanScene: React.FC<Props> = ({ selectedId, command, onSelect
       className="h-full w-full"
     >
       <Sky distance={9000} sunPosition={SUN.toArray() as [number, number, number]} turbidity={5} rayleigh={1.4} mieCoefficient={0.004} mieDirectionalG={0.85} />
-      <fog attach="fog" args={['#d8cbb8', 1100, 3000]} />
+      <fog attach="fog" args={['#d8cbb8', 1700, 4300]} />
       <Suspense fallback={null}>
         <Environment files="/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr" environmentIntensity={0.75} />
       </Suspense>
@@ -268,12 +272,12 @@ export const MasterplanScene: React.FC<Props> = ({ selectedId, command, onSelect
         shadow-mapSize={LOW ? [2048, 2048] : [4096, 4096]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.6}
-        shadow-camera-left={-1250}
-        shadow-camera-right={1250}
-        shadow-camera-top={1250}
-        shadow-camera-bottom={-1250}
+        shadow-camera-left={-1650}
+        shadow-camera-right={1650}
+        shadow-camera-top={1650}
+        shadow-camera-bottom={-1650}
         shadow-camera-near={200}
-        shadow-camera-far={3600}
+        shadow-camera-far={4200}
       />
       <Horizon />
       <AvanWorld onReady={onReady} onSelect={onHero} />
@@ -281,7 +285,7 @@ export const MasterplanScene: React.FC<Props> = ({ selectedId, command, onSelect
         <mesh
           key={a.id}
           visible={false}
-          position={[a.x, a.h / 2, a.z]}
+          position={[a.x, elev(a.x, a.z) + a.h / 2, a.z]}
           onClick={(e) => { if (e.delta > 8) return; e.stopPropagation(); onSelect(a.id); }}
           onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
           onPointerOut={() => { document.body.style.cursor = ''; }}

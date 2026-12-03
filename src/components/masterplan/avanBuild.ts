@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { elev, minElevPoly } from './terrain';
 import { CityBuilder, flowerbed } from './kit';
 import { carousel, climbPyramid, curvedBench as bench, goal, pitchSurround, rrShape, flat, roundGazebo, seesaw, springRider, swingSet, waveSlide } from './curved';
 
@@ -20,6 +21,8 @@ type V3 = [number, number, number];
 class Buf {
   pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = [];
   hasColor = false;
+  /** terrain: constant base offset (buildings) or per-vertex ground following (roads) */
+  dy = 0; follow = 0; sink = false;
   tri(a: V3, b: V3, c: V3, want: V3, ua: [number, number], ub: [number, number], uc: [number, number], rgb?: [number, number, number]) {
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
     let ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
@@ -31,7 +34,9 @@ class Buf {
     if (l < 1e-9) return;
     nx /= l; ny /= l; nz /= l;
     for (const [v, u] of [[a, ua], [b, ub], [c, uc]] as [V3, [number, number]][]) {
-      this.pos.push(v[0], v[1], v[2]); this.nor.push(nx, ny, nz); this.uv.push(u[0], u[1]);
+      // sink: ground-level vertices of walls go 2 m into the slope, so a building never shows a gap downhill
+      const y = (this.sink && v[1] < 0.01 ? -2 : v[1]) + (this.follow ? elev(v[0], v[2]) + this.follow : this.dy);
+      this.pos.push(v[0], y, v[2]); this.nor.push(nx, ny, nz); this.uv.push(u[0], u[1]);
       if (rgb) { this.col.push(rgb[0], rgb[1], rgb[2]); this.hasColor = true; }
     }
   }
@@ -222,8 +227,12 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
     buf.tri(p0, q0, q1, [nx, 0, nz], [ua, v0], [ub, v0], [ub, v1], rgb);
     buf.tri(p0, q1, p1, [nx, 0, nz], [ua, v0], [ub, v1], [ua, v1], rgb);
   };
+  const allBufs = [balc, plain, roofs, glass, mosaic, modern, ribbon];
+  allBufs.forEach((b) => { b.sink = true; });
   data.b.forEach(([k, lv, flat, am], i) => {
     if (hide.has(i)) return; // replaced by a Blender hero model
+    const base = minElevPoly(flat);                    // real terrain: building stands on its lowest corner
+    allBufs.forEach((b) => { b.dy = base; });
     const pts: number[][] = [];
     for (let j = 0; j < flat.length; j += 2) pts.push([flat[j], flat[j + 1]]);
     const n = pts.length;
@@ -339,9 +348,21 @@ function ribbon(buf: Buf, flat: number[], width: number, y: number, tile: number
   }
 }
 
+/** split long segments (<= 6 m) so a road ribbon can follow the terrain between OSM nodes */
+function densify(flat: number[], step = 6) {
+  const out: number[] = [flat[0], flat[1]];
+  for (let i = 2; i < flat.length; i += 2) {
+    const x0 = flat[i - 2], z0 = flat[i - 1], x1 = flat[i], z1 = flat[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / step));
+    for (let k = 1; k <= n; k++) out.push(x0 + ((x1 - x0) * k) / n, z0 + ((z1 - z0) * k) / n);
+  }
+  return out;
+}
 export function buildRoads(data: AvanData) {
   const asphalt = new Buf(), walk = new Buf(), marks = new Buf(), foot = new Buf();
-  for (const [c, w, flat] of data.r) {
+  [asphalt, walk, marks, foot].forEach((b) => { b.follow = 0.08; });
+  for (const [c, w, flat0] of data.r) {
+    const flat = densify(flat0);
     if (c <= 4) ribbon(walk, flat, w + 4.4, 0.035, 2.2);
     if (c <= 5) ribbon(asphalt, flat, w, 0.06 + (6 - c) * 0.004, 5);
     else ribbon(foot, flat, 2.4, 0.05, 2.2);
@@ -548,6 +569,7 @@ export function makePitchTexture(): THREE.CanvasTexture {
 /** glbProps = courtyard_props.glb is available -> fountain, swings, slide, goals and park benches come from it */
 export function buildExtras(data: AvanData, glbProps = false) {
   const B = new CityBuilder();
+  B.terrain = true;
   let seed = 4242;
   const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const trees: number[][] = [];

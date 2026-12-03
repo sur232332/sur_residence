@@ -3,10 +3,12 @@ as build_avan.py -> public/data/avan_numbers.json   [[x, z, roof_h, "24"], ...],
 import json, math, os, statistics
 SRC = os.environ.get('AVAN_SRC', '/run/media/sur2004/imortant/HomeSimulatorGame/Sur_dino-hunter-3d')
 FILES = ['tools/yerevan_osm_avan_n1.json', 'tools/yerevan_osm_avan_n2.json', 'tools/yerevan_osm_avan_e.json']
+_FULL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', 'avan_full.json')
+if os.path.isfile(_FULL): FILES = [_FULL]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAT0, LON0 = 40.2180, 44.5710
 KX = 111320 * math.cos(math.radians(LAT0))
-HX, HZ = 1020.0, 835.0
+HX, HZ = 1450.0, 1115.0
 P = lambda g: ((g['lon'] - LON0) * KX, -(g['lat'] - LAT0) * 111320.0)
 els = {}
 for f in FILES:

@@ -11,10 +11,13 @@ from PIL import Image, ImageDraw
 
 SRC = os.environ.get('AVAN_SRC', '/run/media/sur2004/imortant/HomeSimulatorGame/Sur_dino-hunter-3d')
 FILES = ['tools/yerevan_osm_avan_n1.json', 'tools/yerevan_osm_avan_n2.json', 'tools/yerevan_osm_avan_e.json']
+# full Avan district (scripts/avan/fetch_osm.sh, bbox 40.208,44.555,40.228,44.588) wins when present
+_FULL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', 'avan_full.json')
+if os.path.isfile(_FULL): FILES = [_FULL]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAT0, LON0 = 40.2180, 44.5710
 KX, KZ = 111320 * math.cos(math.radians(LAT0)), 111320.0
-HX, HZ = 1020.0, 835.0
+HX, HZ = 1450.0, 1115.0   # covers the whole district bbox (x -1360..1445, z -1113..1113)
 rnd = random.Random(11)
 
 def P(g): return ((g['lon'] - LON0) * KX, -(g['lat'] - LAT0) * KZ)
@@ -242,7 +245,7 @@ for b in apts:
         for d in ((14, 12), (-14, 12), (12, -14), (-12, -14)):
             x, z = b['c'][0] + d[0], b['c'][1] + d[1]
             if rect_free(iix, x, z, 6, 6): gazebo.append([r1(x), r1(z), rnd.choice([0, 0.78, 1.57])]); mark(occ_x, x, z, 6, 6); iix = integral(occ_x); break
-for b in apts[:240]:
+for b in apts[:400]:
     p = b['p']; n = len(p); A = area(p)
     best = max(range(n), key=lambda i: math.dist(p[i], p[(i + 1) % n]))
     q0, q1 = p[best], p[(best + 1) % n]
@@ -281,7 +284,7 @@ for r in roads:
         def tree_fn(x, z, dx, dz, side, r=r):
             rx, rz = -dz * side, dx * side
             ox, oz = x + rx * (r['w'] / 2 + 3.6), z + rz * (r['w'] / 2 + 3.6)
-            if free_at(bmask | dil(bmask, 0), ox, oz) and not free_at(np.zeros((H, W), bool), 9e9, 9e9) and len(treeA) < 460: treeA.append([r1(ox), r1(oz), round(0.85 + rnd.random() * 0.35, 2), rnd.randint(0, 2)])
+            if free_at(bmask | dil(bmask, 0), ox, oz) and not free_at(np.zeros((H, W), bool), 9e9, 9e9) and len(treeA) < 600: treeA.append([r1(ox), r1(oz), round(0.85 + rnd.random() * 0.35, 2), rnd.randint(0, 2)])
         side_walk(r, 21, 0, tree_fn, 7)
     if 3 <= r['c'] <= 4 and r['L'] > 25:
         def car_fn(x, z, dx, dz, side, r=r):
@@ -289,13 +292,13 @@ for r in roads:
             rx, rz = -dz * side, dx * side
             ox, oz = x + rx * (r['w'] / 2 - 1.15), z + rz * (r['w'] / 2 - 1.15)
             ry = math.atan2(dx, dz) + (0 if side > 0 else math.pi)
-            if len(cars) < 520: cars.append([r1(ox), r1(oz), round(ry, 3), rnd.randint(0, 7)])
+            if len(cars) < 800: cars.append([r1(ox), r1(oz), round(ry, 3), rnd.randint(0, 7)])
         side_walk(r, 8.4, 0, car_fn, rnd.random() * 8)
 for r in sorted([r for r in roads if r['c'] in (1, 2, 3)], key=lambda r: -r['L'])[:40]:
     pts = r['p']
     for i in range(len(pts) - 1):
         L = math.dist(pts[i], pts[i + 1])
-        if L < 70 or len(bus) >= 9: continue
+        if L < 70 or len(bus) >= 14: continue
         t = L / 2
         dx, dz = (pts[i + 1][0] - pts[i][0]) / L, (pts[i + 1][1] - pts[i][1]) / L
         x, z = pts[i][0] + dx * t, pts[i][1] + dz * t
@@ -320,9 +323,9 @@ for (x, z) in cand:
     if not free_at(occ_tree, x, z): continue
     if inpark(x, z, park) or inpark(x, z, play): continue
     near_am = min(math.dist((x, z), c) for c in cx_list)
-    if near_am < 85 and len(treeA) < 760 and rnd.random() < 0.9:
+    if near_am < 85 and len(treeA) < 900 and rnd.random() < 0.9:
         treeA.append([r1(x), r1(z), round(0.85 + rnd.random() * 0.4, 2), rnd.randint(0, 2)])
-    elif rnd.random() < 0.5 and len(treeB) < 4200:
+    elif rnd.random() < 0.5 and len(treeB) < 6500:
         treeB.append([r1(x), r1(z), round(2.6 + rnd.random() * 3.2, 1)])
 print('trees real', len(treeA), 'blobs', len(treeB))
 
@@ -350,8 +353,8 @@ for a in am_list:
     ts.append("  { id: %s, label: %s, en: %s, stat: %s, desc: %s, x: %.1f, z: %.1f, w: %.1f, d: %.1f, h: %.1f }," % (
         json.dumps(a['id']), json.dumps(a['label'], ensure_ascii=False), json.dumps(a['en']), json.dumps(a['stat'], ensure_ascii=False),
         json.dumps(a['desc'], ensure_ascii=False), a['x'], a['z'], a['w'], a['d'], a['h']))
-ts += ["];", "", "export const MAP_HALF = 820;",
-       "export const OVERVIEW = { position: [-900, 820, 1050] as [number, number, number], target: [0, 0, 0] as [number, number, number] };", ""]
+ts += ["];", "", "export const MAP_HALF = 1350;",
+       "export const OVERVIEW = { position: [-1250, 1150, 1450] as [number, number, number], target: [0, 0, 0] as [number, number, number] };", ""]
 open(os.path.join(ROOT, 'src/config/avanAmenities.ts'), 'w').write('\n'.join(ts))
 
 # debug picture (1 px = 2 m)

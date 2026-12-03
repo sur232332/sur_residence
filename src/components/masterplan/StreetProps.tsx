@@ -2,6 +2,7 @@ import { carGeometries, lampGeometries, benchGeometries, binGeometries, planterG
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { elev } from './terrain';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CORE, ROADS, WORLD_HALF } from '@/config/masterplanData';
 
@@ -79,7 +80,7 @@ export const Inst: React.FC<{ geo: THREE.BufferGeometry; mat: THREE.Material; it
     const o = new THREE.Object3D();
     const c = new THREE.Color();
     items.forEach((p, i) => {
-      o.position.set(p.x, p.y, p.z);
+      o.position.set(p.x, p.y + elev(p.x, p.z), p.z); // real terrain (0 when no DEM is loaded)
       o.rotation.set(0, p.ry, 0);
       o.scale.set(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1);
       o.updateMatrix();
@@ -150,7 +151,7 @@ export const CarFleet: React.FC<{ cars: CarSpec[]; nMove: number }> = ({ cars, n
 
   const write = (i: number, x: number, z: number, ry: number) => {
     const { base, m, p, q, one } = tmp;
-    base.compose(p.set(x, 0.06, z), q.setFromAxisAngle(UP, ry), one);
+    base.compose(p.set(x, elev(x, z) + 0.08, z), q.setFromAxisAngle(UP, ry), one);
     body.current!.setMatrixAt(i, base);
     glass.current!.setMatrixAt(i, base);
     for (let k = 0; k < 4; k++) {

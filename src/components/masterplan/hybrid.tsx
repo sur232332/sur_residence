@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { CarSpec, samplePath } from './StreetProps';
+import { elev, minElev } from './terrain';
 
 /**
  * Hybrid map: procedural OSM base + original Blender models from public/models/ (plain .glb, 1K PBR, NO Draco:
@@ -149,16 +150,56 @@ const GlbFleetInner: React.FC<{ url: string; cars: CarSpec[]; nMove: number }> =
   const parts = useMemo(() => partsOf(scene), [scene]);
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const live = useRef<CarSpec[]>([]);
-  const tmp = useMemo(() => ({ base: new THREE.Matrix4(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0), sp: { x: 0, z: 0, dx: 0, dz: 1 } }), []);
+  const tmp = useMemo(() => ({
+    base: new THREE.Matrix4(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(),
+    one: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0),
+    sp: { x: 0, z: 0, dx: 0, dz: 1 }, spA: { x: 0, z: 0, dx: 0, dz: 1 }, spB: { x: 0, z: 0, dx: 0, dz: 1 },
+    qp: new THREE.Quaternion(), ax: new THREE.Vector3(1, 0, 0),
+  }), []);
+  const init = useRef<boolean[]>([]);
+  const placeOnPath = (c: CarSpec, snap: boolean, i: number, d: number) => {
+    const mv = c.move!;
+    if (mv.axis !== 'path' || !mv.path) return;
+    samplePath(mv.path, mv.t, tmp.sp);
+    // Compute smooth road tangent using a 2.4 m look-behind/look-ahead chord along the polyline so cars never crab sideways at corners
+    const tA = Math.max(0, Math.min(mv.path.total, mv.t - mv.dir * 1.2));
+    const tB = Math.max(0, Math.min(mv.path.total, mv.t + mv.dir * 1.2));
+    samplePath(mv.path, tA, tmp.spA);
+    samplePath(mv.path, tB, tmp.spB);
+    let dx = tmp.spB.x - tmp.spA.x;
+    let dz = tmp.spB.z - tmp.spA.z;
+    const len = Math.hypot(dx, dz);
+    if (len > 1e-3) { dx /= len; dz /= len; } else { dx = tmp.sp.dx * mv.dir; dz = tmp.sp.dz * mv.dir; }
+    const lane = mv.lane ?? 3;
+    c.x = tmp.sp.x - dz * lane;
+    c.z = tmp.sp.z + dx * lane;
+    const want = Math.atan2(dx, dz);
+    if (snap || !init.current[i]) {
+      c.ry = want;
+      init.current[i] = true;
+    } else {
+      let da = want - c.ry;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      c.ry += da * (1 - Math.exp(-d * 18));
+    }
+  };
   const write = (i: number, c: CarSpec) => {
-    tmp.base.compose(tmp.p.set(c.x, 0.06, c.z), tmp.q.setFromAxisAngle(tmp.up, c.ry), tmp.one);
+    // sit on the real terrain + pitch along the slope (nose up hill): sample 1.6 m ahead / behind
+    const fx = Math.sin(c.ry), fz = Math.cos(c.ry);
+    const ef = elev(c.x + fx * 1.6, c.z + fz * 1.6), eb = elev(c.x - fx * 1.6, c.z - fz * 1.6);
+    tmp.q.setFromAxisAngle(tmp.up, c.ry).multiply(tmp.qp.setFromAxisAngle(tmp.ax, -Math.atan2(ef - eb, 3.2)));
+    tmp.base.compose(tmp.p.set(c.x, (ef + eb) / 2 + 0.1, c.z), tmp.q, tmp.one);
     parts.forEach((pt, k) => refs.current[k]?.setMatrixAt(i, tmp.m.multiplyMatrices(tmp.base, pt.rel)));
   };
   const flag = () => refs.current.forEach((r) => { if (r) r.instanceMatrix.needsUpdate = true; });
   useLayoutEffect(() => {
+    init.current = [];
     live.current = cars.map((c) => ({ ...c, move: c.move && { ...c.move } }));
     const col = new THREE.Color();
-    live.current.forEach((c, i) => write(i, c));
+    live.current.forEach((c, i) => {
+      if (i < nMove && c.move?.axis === 'path') placeOnPath(c, true, i, 0.016);
+      write(i, c);
+    });
     // tint only the part named like "Body"/"Paint" so every car gets its own colour
     parts.forEach((pt, k) => {
       const r = refs.current[k];
@@ -176,11 +217,10 @@ const GlbFleetInner: React.FC<{ url: string; cars: CarSpec[]; nMove: number }> =
       const c = live.current[i], mv = c.move!;
       if (mv.axis !== 'path' || !mv.path) continue;
       mv.t += mv.v * mv.dir * d;
-      if (mv.t > mv.path.total) mv.t = 0;
-      if (mv.t < 0) mv.t = mv.path.total;
-      samplePath(mv.path, mv.t, tmp.sp);
-      const lane = mv.lane ?? 3, dx = tmp.sp.dx * mv.dir, dz = tmp.sp.dz * mv.dir;
-      c.x = tmp.sp.x - dz * lane; c.z = tmp.sp.z + dx * lane; c.ry = Math.atan2(dx, dz);
+      let wrapped = false;
+      if (mv.t > mv.path.total) { mv.t = 0; wrapped = true; }
+      if (mv.t < 0) { mv.t = mv.path.total; wrapped = true; }
+      placeOnPath(c, wrapped, i, d);
       write(i, c);
     }
     flag();
@@ -231,7 +271,7 @@ const GlbTreesInner: React.FC<{ url: string; list: number[][] }> = ({ url, list 
       const inst = new THREE.InstancedMesh(pt.geo, pt.mat, list.length);
       list.forEach((t, i) => {
         const h = ((i * 2654435761) >>> 0) / 4294967296;
-        T.makeTranslation(t[0], 0, t[1]); R.makeRotationY(h * Math.PI * 2); S.makeScale(t[2], t[2], t[2]);
+        T.makeTranslation(t[0], elev(t[0], t[1]) - 0.15, t[1]); R.makeRotationY(h * Math.PI * 2); S.makeScale(t[2], t[2], t[2]);
         inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(pt.rel));
         const [r, gg, b] = shades[Math.floor(h * 97) % 4];
         inst.setColorAt(i, col.setRGB(r, gg, b));
@@ -280,7 +320,7 @@ const CardTreesInner: React.FC<{ list: number[][] }> = ({ list }) => {
         mine.forEach((t, i) => {
           const h = (((i + kind * 7919) * 2654435761) >>> 0) / 4294967296;
           const k = (t[2] / 4.6) * (kind ? 0.85 : 1);
-          T.makeTranslation(t[0], 0, t[1]); R.makeRotationY(h * Math.PI); S.makeScale(k, k, k);
+          T.makeTranslation(t[0], elev(t[0], t[1]) - 0.15, t[1]); R.makeRotationY(h * Math.PI); S.makeScale(k, k, k);
           inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(pt.rel));
           const v = 0.88 + h * 0.24;
           inst.setColorAt(i, col.setRGB(v, v * (0.98 + h * 0.04), v * 0.95));
@@ -315,7 +355,7 @@ const PropsInner: React.FC<{ url: string; sets: Record<string, PropPlace[]> }> =
         const inst = new THREE.InstancedMesh(pt.geo, pt.mat, places.length);
         places.forEach((p, i) => {
           const k = p.s ?? 1;
-          T.makeTranslation(p.x, p.y ?? 0.04, p.z); R.makeRotationY(p.ry); S.makeScale(k, k, k);
+          T.makeTranslation(p.x, (p.y ?? 0.04) + elev(p.x, p.z), p.z); R.makeRotationY(p.ry); S.makeScale(k, k, k);
           inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(pt.rel));
         });
         const transparent = (pt.mat as THREE.MeshStandardMaterial).transparent;
@@ -351,7 +391,7 @@ const FittedInner: React.FC<{ url: string; places: FitPlace[] }> = ({ url, place
     parts.forEach((pt) => {
       const inst = new THREE.InstancedMesh(pt.geo, pt.mat, places.length);
       places.forEach((p, i) => {
-        T.makeTranslation(p.x, 0, p.z); R.makeRotationY(p.ry);
+        T.makeTranslation(p.x, minElev(p.x, p.z, p.len / 2, p.depth / 2, p.ry) - 0.3, p.z); R.makeRotationY(p.ry);
         S.makeScale(p.len / size.x, p.h / size.y, p.depth / size.z);
         inst.setMatrixAt(i, M.copy(T).multiply(R).multiply(S).multiply(C).multiply(pt.rel));
       });

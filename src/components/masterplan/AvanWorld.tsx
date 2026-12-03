@@ -6,6 +6,8 @@ import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AvanData, BUILDING_AMENITY, buildBuildings, buildExtras, buildGround, buildRoads, heroIndices, heroPlacement, makeFacadeTexture, makePitchTexture, makeMosaicTexture, makeModernTexture, makeBasketballTexture, makeTennisTexture, makeRibbonTexture } from './avanBuild';
 import { CardTrees, CustomGLBModel, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
+import { applyFlatZones, elev, loadTerrain, minElev, terrainGeometry, terrainReady, withHole } from './terrain';
+import { PIT, flatZones } from './babajanyan';
 import { CULTURE, CultureGarden, DistrictLabels, HouseNumbers, SunkenYard, carveBabajanyan, gardenBenches, gardenTrees, garagePlaces, groundWithPit, useAvanNumbers } from './babajanyan';
 import { CAR_COL, CarFleet, CarSpec, G, Inst, M, Place, makePath } from './StreetProps';
 
@@ -91,7 +93,7 @@ const OuterFill: React.FC<{ hx: number; hz: number; cards: boolean }> = ({ hx, h
         const r = hash(x * 3 + z * 11, 4);
         if (r < 0.55) {
           const w = 9 + hash(x, z) * 8, dd = 9 + hash(z, x) * 8, h = 4 + hash(x + 1, z + 2) * 8;
-          houses.push({ x: jx, y: 0, z: jz, ry: Math.floor(hash(x, z + 9) * 4) * 0.2, sx: w, sy: h, sz: dd, color: OUTER[Math.floor(hash(x - 3, z + 3) * OUTER.length)] });
+          houses.push({ x: jx, y: -2, z: jz, ry: Math.floor(hash(x, z + 9) * 4) * 0.2, sx: w, sy: h + 2, sz: dd, color: OUTER[Math.floor(hash(x - 3, z + 3) * OUTER.length)] });
         } else if (r < 0.95) trees.push([jx, jz, 4 + hash(x + 5, z) * 2.5]);
       }
     }
@@ -177,9 +179,10 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
   const nums = useAvanNumbers();
   const grass = useMemo(() => {
     const tex = loadConfiguredTexture('/textures/grass/diff.jpg', true, 1, 1, 8);
-    return new THREE.MeshStandardMaterial({ map: tex, color: '#b9b784', roughness: 1 });
+    const m = new THREE.MeshStandardMaterial({ map: tex, color: '#b9b784', roughness: 1 });
+    return terrainReady() ? withHole(m, PIT) : m;   // the garage yard is cut out of the terrain
   }, []);
-  const groundGeo = useMemo(() => groundWithPit(16000, 8), []);
+  const groundGeo = useMemo(() => (terrainReady() ? terrainGeometry(8) : groundWithPit(16000, 8)), []);
 
   useFrame((_, dt) => {
     const n = getWaterNormal();
@@ -194,7 +197,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       const ry = Math.atan2(dx, dz);
       for (let i = 0; i < n; i++) {
         const o = i - (n - 1) / 2;
-        zebra.push({ x: x - dz * o, y: 0.112, z: z + dx * o, ry });
+        zebra.push({ x: x - dz * o, y: 0.2, z: z + dx * o, ry });
       }
     });
     const cars: CarSpec[] = [];
@@ -235,7 +238,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
     const treesA = [...parkTrees, ...data.treeA].slice(0, 460);
     const treesRest = [...data.treeA.slice(460 - parkTrees.length).map(([x, z, s]) => [x, z, s * 4.6]), ...data.treeB];
     const pg: THREE.BufferGeometry[] = data.pitch.map(([x, z, ry]) =>
-      new THREE.PlaneGeometry(18, 28).rotateX(-Math.PI / 2).rotateY(ry).translate(x, 0.11, z));
+      new THREE.PlaneGeometry(18, 28).rotateX(-Math.PI / 2).rotateY(ry).translate(x, elev(x, z) + 0.11, z));
     const pitchGeo = pg.length ? mergeGeometries(pg, false) : null;
     // lit signs on the longest facade: Yerevan City (shopping) and Gold's Gym (sports)
     const signs: SignSpec[] = [];
@@ -254,7 +257,8 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       const nx = (sg * dz) / bl, nz = (-sg * dx) / bl;
       const h = Math.max(1, lv) * 3 + (id === 'shopping' ? 2 : 0.2);
       const w = Math.min(bl * (id === 'sports' ? 0.85 : 0.7), id === 'sports' ? 30 : 16);
-      signs.push({ x: (flat[best * 2] + flat[j * 2]) / 2 + nx * 0.4, y: h - w / 8 - 0.3, z: (flat[best * 2 + 1] + flat[j * 2 + 1]) / 2 + nz * 0.4, ry: Math.atan2(nx, nz), w, kind: id });
+      const sx = (flat[best * 2] + flat[j * 2]) / 2 + nx * 0.4, sz = (flat[best * 2 + 1] + flat[j * 2 + 1]) / 2 + nz * 0.4;
+      signs.push({ x: sx, y: elev(sx, sz) + h - w / 8 - 0.3, z: sz, ry: Math.atan2(nx, nz), w, kind: id });
     });
     // courtyard_props.glb placements (same spots as the procedural props they replace)
     const P = (x: number, z: number, ry: number): PropPlace => ({ x, z, ry });
@@ -293,7 +297,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       <mesh geometry={built.b.mosaic} material={mats.mosaic} castShadow receiveShadow />
       <mesh geometry={built.b.modern} material={mats.modern} castShadow receiveShadow />
       {built.extras.courts.map((c, i) => (
-        <mesh key={i} position={[c.x, 0.12, c.z]} rotation={[-Math.PI / 2, 0, c.ry]} material={c.kind === 'basket' ? mats.basket : mats.tennis} receiveShadow>
+        <mesh key={i} position={[c.x, elev(c.x, c.z) + 0.12, c.z]} rotation={[-Math.PI / 2, 0, c.ry]} material={c.kind === 'basket' ? mats.basket : mats.tennis} receiveShadow>
           <planeGeometry args={[30, 16]} />
         </mesh>
       ))}
@@ -309,7 +313,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
         : <CarFleet cars={L.cars} nMove={L.nMove} />}
       {blocks.length > 0 && <FittedInstances url={PROP_FILES.residential} places={blocks} fallback={<BlocksFallback data={data} keep={[...new Set(blocks.map((p) => p.i))]} mats={mats} />} />}
       {heroes.map((h) => (
-        <CustomGLBModel key={h.key} url={h.url} position={[h.x, 0, h.z]} rotationY={h.ry} fit={h.fit} onClick={h.key !== 'avanview' && h.key !== 'culture' && onSelect ? () => onSelect(h.key) : undefined} />
+        <CustomGLBModel key={h.key} url={h.url} position={[h.x, minElev(h.x, h.z, h.len / 2, h.depth / 2, h.ry) - 0.2, h.z]} rotationY={h.ry} fit={h.fit} onClick={h.key !== 'avanview' && onSelect ? () => onSelect(h.key) : undefined} />
       ))}
       <SunkenYard asphalt={mats.asphalt} walk={mats.walk} />
       <CultureGarden walk={mats.walk} />
@@ -395,7 +399,15 @@ export const AvanWorld: React.FC<{ onReady?: () => void; onSelect?: (id: string)
   const models = useModelAvailability();
   useEffect(() => {
     let live = true;
-    fetch('/data/avan.json').then((r) => r.json()).then((d: AvanData) => { if (live) setData(carveBabajanyan(d)); }).catch((e) => console.error('[Avan] data', e));
+    // real terrain first (DEM), then the OSM data; flat zones are levelled before any geometry is built
+    Promise.all([fetch('/data/avan.json').then((r) => r.json()), loadTerrain().catch((e) => console.warn('[Avan] DEM missing, flat ground', e))])
+      .then(([d]: [AvanData, unknown]) => {
+        if (!live) return;
+        const c = carveBabajanyan(d);
+        applyFlatZones(flatZones(c));
+        setData(c);
+      })
+      .catch((e) => console.error('[Avan] data', e));
     return () => { live = false; };
   }, []);
   useEffect(() => { if (data && models) onReady?.(); }, [data, models, onReady]);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { elev } from './terrain';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CORE, ROADS, RoadLine, TOWERS, TowerSpec, WORLD_HALF } from '@/config/masterplanData';
 
@@ -62,9 +63,11 @@ export class CityBuilder {
   private F = new THREE.Matrix4();
   private frot = 0;
 
+  /** Avan map: every frame (park, pitch, gazebo...) stands on the real terrain at its origin */
+  terrain = false;
   frame(x = 0, z = 0, rot = 0) {
     this.frot = rot;
-    this.F.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(UP, rot), ONE);
+    this.F.compose(new THREE.Vector3(x, this.terrain ? elev(x, z) : 0, z), new THREE.Quaternion().setFromAxisAngle(UP, rot), ONE);
   }
 
   private toWorld(lx: number, lz: number) {
