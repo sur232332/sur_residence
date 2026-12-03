@@ -4,7 +4,7 @@ import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { loadConfiguredTexture } from '@/utils/pbrTextureLoader';
 import { getWaterNormal } from './materials';
-import { AvanData, autoFaceNearestStreet, buildBuildings, buildGround, buildRoads, heroPlacement, makeFacadeTexture, makeMosaicTexture, makeModernTexture, makePitchTexture, makeRibbonTexture } from './avanBuild';
+import { AvanData, autoFaceNearestStreet, buildBuildings, buildGround, buildRoads, heroPlacement, makeFacadeTexture, makeMosaicTexture, makeModernTexture, makePitchTexture, makeRibbonTexture, makeRoofTexture } from './avanBuild';
 import { CardTrees, CustomGLBModel, FitPlace, FittedInstances, GlbCarFleet, GlbProps, GlbTrees, HERO_FILES, HeroKey, PROP_FILES, PropPlace, useModelAvailability } from './hybrid';
 import { applyFlatZones, elev, FlatZone, loadTerrain, maxElev, minElev, terrainGeometry, terrainReady } from './terrain';
 import { buildGeoPolysGeometry, GeoDistrictLabel, GeoHouseNumber, GeoStreetLabel, loadAvanFromGeoJSON, ParsedAvanGeoJSON } from './avanGeoJson';
@@ -322,7 +322,7 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; pois: MasterPoi[]; models
       balc: new THREE.MeshStandardMaterial({ map: fb.map, emissiveMap: fb.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0.45, vertexColors: true, roughness: 0.9 }),
       plain: new THREE.MeshStandardMaterial({ map: fp.map, emissiveMap: fp.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0.45, vertexColors: true, roughness: 0.9 }),
       glass: new THREE.MeshPhysicalMaterial({ map: gl, vertexColors: true, roughness: 0.04, metalness: 0.92, envMapIntensity: 2.6, clearcoat: 1, clearcoatRoughness: 0.03 }),
-      roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
+      roof: new THREE.MeshStandardMaterial({ map: makeRoofTexture(), vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }),
       plinth: new THREE.MeshStandardMaterial({ color: '#5d5b57', roughness: 0.94 }),
       asphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#8d94a0', roughness: 0.92, ...po(2) }),
       courtAsphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#aeb4be', roughness: 0.94, ...po(2) }),

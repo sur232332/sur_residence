@@ -315,10 +315,16 @@ const GlbTreesInner: React.FC<{ url: string; list: number[][] }> = ({ url, list 
     const M = new THREE.Matrix4(), T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4();
     const col = new THREE.Color();
     parts.forEach((pt) => {
-      if ((pt.mat as THREE.MeshStandardMaterial).alphaMap || (pt.mat as THREE.MeshStandardMaterial).transparent) {
-        pt.mat.alphaTest = 0.4; pt.mat.transparent = false; pt.mat.side = THREE.DoubleSide;
+      const m = pt.mat as THREE.MeshStandardMaterial;
+      const isFoliage = /leaves|foliage|card/i.test(m.name) || !!m.alphaMap || m.transparent || m.alphaTest > 0;
+      if (isFoliage) {
+        // Strict alpha-cutout foliage (NO transparent: true Z-sorting bug!)
+        m.transparent = false;
+        m.alphaTest = 0.45;
+        m.depthWrite = true;
+        m.side = THREE.DoubleSide;
+        m.needsUpdate = true;
       }
-      const leafy = (pt.mat as THREE.MeshStandardMaterial).alphaTest > 0;
       const inst = new THREE.InstancedMesh(pt.geo, pt.mat, list.length);
       list.forEach((t, i) => {
         const h = ((i * 2654435761) >>> 0) / 4294967296;
@@ -328,7 +334,7 @@ const GlbTreesInner: React.FC<{ url: string; list: number[][] }> = ({ url, list 
         inst.setColorAt(i, col.setRGB(r, gg, b));
       });
       // alpha leaf cards in the shadow pass = big overdraw on Iris Xe -> only trunks / crown cores cast shadows
-      inst.castShadow = !leafy; inst.frustumCulled = false;
+      inst.castShadow = !isFoliage; inst.frustumCulled = false;
       g.add(inst);
     });
     return g;
@@ -366,7 +372,11 @@ const CardTreesInner: React.FC<{ list: number[][] }> = ({ list }) => {
       const mine = list.filter((_, i) => (i % 4 === 1 ? 1 : 0) === kind);
       partsOf(node).forEach((pt) => {
         const mat = pt.mat as THREE.MeshStandardMaterial;
-        mat.alphaTest = 0.45; mat.transparent = false; mat.side = THREE.DoubleSide;
+        mat.transparent = false;
+        mat.alphaTest = 0.45;
+        mat.depthWrite = true;
+        mat.side = THREE.DoubleSide;
+        mat.needsUpdate = true;
         const inst = new THREE.InstancedMesh(pt.geo, mat, mine.length);
         mine.forEach((t, i) => {
           const h = (((i + kind * 7919) * 2654435761) >>> 0) / 4294967296;

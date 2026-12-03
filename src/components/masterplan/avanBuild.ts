@@ -92,36 +92,54 @@ function area(p: number[][]) {
   return s / 2;
 }
 
-function gableRoof(buf: Buf, pts: number[][], h: number, rgb: [number, number, number]) {
+/**
+ * True symmetric 4-slope hip roof built strictly on a rectangular (4-corner) footprint.
+ * Zero overhanging corners or lopsided cuts.
+ */
+function hipRoof(buf: Buf, pts: number[][], h: number, rgb: [number, number, number]) {
   let cx = 0, cz = 0;
   pts.forEach((p) => { cx += p[0]; cz += p[1]; });
   cx /= pts.length; cz /= pts.length;
-  let sxx = 0, szz = 0, sxz = 0;
-  pts.forEach((p) => { const x = p[0] - cx, z = p[1] - cz; sxx += x * x; szz += z * z; sxz += x * z; });
-  let ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
-  const ext = (a: number) => {
-    const c = Math.cos(a), s = Math.sin(a);
-    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
-    pts.forEach((p) => { const x = p[0] - cx, z = p[1] - cz; const u = x * c + z * s, v = -x * s + z * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
-    return { u0, u1, v0, v1 };
-  };
-  let e = ext(ang);
-  if (e.v1 - e.v0 > e.u1 - e.u0) { ang += Math.PI / 2; e = ext(ang); } // ridge along the long side
-  const c = Math.cos(ang), s = Math.sin(ang), ov = 0.35;
-  const a0 = e.u0 - ov, a1 = e.u1 + ov, b0 = e.v0 - ov, b1 = e.v1 + ov, bm = (e.v0 + e.v1) / 2;
-  const rh = Math.min(3.2, (e.v1 - e.v0) / 2 * 0.5 + 0.4);
+  // Find long edge orientation
+  let best = 0, bl = 0;
+  for (let i = 0; i < 4; i++) {
+    const q = pts[(i + 1) % 4];
+    const l = Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]);
+    if (l > bl) { bl = l; best = i; }
+  }
+  const pA = pts[best], pB = pts[(best + 1) % 4];
+  const ang = Math.atan2(pB[1] - pA[1], pB[0] - pA[0]);
+  const c = Math.cos(ang), s = Math.sin(ang);
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+  pts.forEach((p) => {
+    const x = p[0] - cx, z = p[1] - cz;
+    const u = x * c + z * s, v = -x * s + z * c;
+    u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+  });
+  const spanU = u1 - u0, spanV = v1 - v0;
+  const ov = 0.28;
+  const a0 = u0 - ov, a1 = u1 + ov, b0 = v0 - ov, b1 = v1 + ov, bm = (v0 + v1) / 2;
+  // Ridge inset symmetrically from both short ends so all 4 slopes meet cleanly
+  const inset = Math.min(spanV * 0.45, spanU * 0.32);
+  const r0 = u0 + inset, r1 = u1 - inset;
+  const rh = Math.min(2.8, Math.max(0.9, spanV * 0.24));
   const W = (a: number, b: number, y: number): V3 => [cx + a * c - b * s, y, cz + a * s + b * c];
+  const uv = (v: V3): [number, number] => [v[0] / 8, v[2] / 8];
   const bdir: [number, number] = [-s, c];
-  const up = (o: number): V3 => [bdir[0] * o * 0.6, 1, bdir[1] * o * 0.6];
-  const z0: [number, number] = [0, 0];
-  buf.tri(W(a0, b0, h), W(a1, b0, h), W(a1, bm, h + rh), up(-1), z0, z0, z0, rgb);
-  buf.tri(W(a0, b0, h), W(a1, bm, h + rh), W(a0, bm, h + rh), up(-1), z0, z0, z0, rgb);
-  buf.tri(W(a0, b1, h), W(a1, b1, h), W(a1, bm, h + rh), up(1), z0, z0, z0, rgb);
-  buf.tri(W(a0, b1, h), W(a1, bm, h + rh), W(a0, bm, h + rh), up(1), z0, z0, z0, rgb);
   const adir: [number, number] = [c, s];
-  const gr: [number, number, number] = [rgb[0] * 1.15, rgb[1] * 1.15, rgb[2] * 1.15];
-  buf.tri(W(a0, b0, h), W(a0, b1, h), W(a0, bm, h + rh), [-adir[0], 0, -adir[1]], z0, z0, z0, gr);
-  buf.tri(W(a1, b0, h), W(a1, b1, h), W(a1, bm, h + rh), [adir[0], 0, adir[1]], z0, z0, z0, gr);
+  const upB = (o: number): V3 => [bdir[0] * o * 0.55, 1, bdir[1] * o * 0.55];
+  const upA = (o: number): V3 => [adir[0] * o * 0.55, 1, adir[1] * o * 0.55];
+  const c00 = W(a0, b0, h), c10 = W(a1, b0, h), c11 = W(a1, b1, h), c01 = W(a0, b1, h);
+  const rd0 = W(r0, bm, h + rh), rd1 = W(r1, bm, h + rh);
+  // Two long trapezoidal slopes
+  buf.tri(c00, c10, rd1, upB(-1), uv(c00), uv(c10), uv(rd1), rgb);
+  buf.tri(c00, rd1, rd0, upB(-1), uv(c00), uv(rd1), uv(rd0), rgb);
+  buf.tri(c11, c01, rd0, upB(1), uv(c11), uv(c01), uv(rd0), rgb);
+  buf.tri(c11, rd0, rd1, upB(1), uv(c11), uv(rd0), uv(rd1), rgb);
+  // Two short triangular hip slopes
+  const gr: [number, number, number] = [rgb[0] * 1.06, rgb[1] * 1.06, rgb[2] * 1.06];
+  buf.tri(c01, c00, rd0, upA(-1), uv(c01), uv(c00), uv(rd0), gr);
+  buf.tri(c10, c11, rd1, upA(1), uv(c10), uv(c11), uv(rd1), gr);
 }
 
 
@@ -339,9 +357,11 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
         quad(wbuf, p, q, 0, h, nx, nz, u0, u1, col);
       }
     }
-    const gable = !isGlass && (k === 1 || (k === 5 && lv <= 2)) && n <= 10 && Math.abs(A) < 450;
-    if (gable) {
-      gableRoof(roofs, pts, h, rgbOf(pick(ROOF_GABLE, hash(i, 4))));
+    // Only strictly rectangular (4-corner) 1-2 storey detached houses get a symmetric 4-slope hip roof.
+    // All apartment buildings, schools/public buildings & irregular footprints get a clean flat roof with 0.8m parapet.
+    const isRectHouse = !isGlass && k === 1 && lv <= 2 && n === 4 && Math.abs(A) > 25 && Math.abs(A) < 320;
+    if (isRectHouse) {
+      hipRoof(roofs, pts, h, rgbOf(pick(ROOF_GABLE, hash(i, 4))));
       return;
     }
     const contour = pts.map((p) => new THREE.Vector2(p[0], p[1]));
@@ -351,11 +371,11 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
     const z2: [number, number] = [0, 0];
     for (const f of faces) {
       const a = pts[f[0]], b = pts[f[1]], c = pts[f[2]];
-      roofs.tri([a[0], h, a[1]], [b[0], h, b[1]], [c[0], h, c[1]], [0, 1, 0], z2, z2, z2, rc);
+      roofs.tri([a[0], h, a[1]], [b[0], h, b[1]], [c[0], h, c[1]], [0, 1, 0], [a[0] / 8, a[1] / 8], [b[0] / 8, b[1] / 8], [c[0] / 8, c[1] / 8], rc);
     }
-    // parapet: a low rim around the roof edge so buildings never read as flat boxes from above
-    const pc = rgbOf(isGlass ? '#8d97a0' : '#e4ddcf');
-    const ph = 0.6, pw = 0.28;
+    // Architectural raised concrete parapet (0.8 m) around every flat roof perimeter
+    const pc = rgbOf(isGlass ? '#8d97a0' : '#dcd5c7');
+    const ph = lv >= 3 ? 0.8 : 0.55, pw = 0.30;
     for (let j = 0; j < n; j++) {
       const p = pts[j], q = pts[(j + 1) % n];
       const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
@@ -617,6 +637,21 @@ export function makeModernTexture(): THREE.CanvasTexture {
   return canvasTex(cv);
 }
 /** Gold's Gym (photo ref): light panel bands with long dark window ribbons on both floors */
+export function makeRoofTexture(): THREE.CanvasTexture {
+  const N = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#cfcdc8'; g.fillRect(0, 0, N, N);
+  for (let x = 0; x < N; x += 32) {
+    g.fillStyle = 'rgba(70,72,76,0.16)'; g.fillRect(x, 0, 2, N);
+  }
+  for (let i = 0; i < 4200; i++) {
+    const v = 135 + Math.floor(Math.random() * 65);
+    g.fillStyle = `rgba(${v},${v},${v},0.22)`;
+    g.fillRect(Math.random() * N, Math.random() * N, 2, 2);
+  }
+  return canvasTex(cv);
+}
 export function makeRibbonTexture(): THREE.CanvasTexture {
   const N = 256, cv = document.createElement('canvas');
   cv.width = cv.height = N;

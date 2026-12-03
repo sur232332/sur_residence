@@ -489,35 +489,52 @@ def sign(name, W, H, draw):
 
 
 def leaf_card(name, seed, greens, leaf, count):
-    """RGBA card of overlapping leaves on a branchlet skeleton; alpha cut-out on the web"""
+    """Dense 1K (1024x1024) RGBA foliage cluster + matching Normal Map; zero hollow center or square edges."""
     S = 1024
     rng = np.random.default_rng(seed)
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    hm = Image.new("L", (S, S), 0)
     d = ImageDraw.Draw(im)
-    # twigs
-    for _ in range(10):
-        x0, y0 = S / 2 + rng.normal(0, 40), S * 0.95
-        x1, y1 = rng.uniform(0.1, 0.9) * S, rng.uniform(0.08, 0.6) * S
-        d.line([x0, y0, x1, y1], fill=(78, 60, 44, 255), width=int(rng.uniform(5, 9)))
-    cx, cy, R = S / 2, S * 0.45, S * 0.42
-    for i in range(count):
-        a, r = rng.uniform(0, 2 * np.pi), R * np.sqrt(rng.random())
-        x, y = cx + np.cos(a) * r, cy + np.sin(a) * r * 1.05
-        L, Wd = leaf[0] * rng.uniform(1.6, 2.6), leaf[1] * rng.uniform(1.6, 2.6)
+    hd = ImageDraw.Draw(hm)
+    # Dark inner branch twigs
+    for _ in range(12):
+        x0, y0 = S / 2 + rng.normal(0, 35), S * 0.92
+        x1, y1 = rng.uniform(0.15, 0.85) * S, rng.uniform(0.12, 0.62) * S
+        d.line([x0, y0, x1, y1], fill=(64, 48, 34, 255), width=int(rng.uniform(5, 9)))
+    cx, cy, R = S / 2, S * 0.48, S * 0.44
+    # Dense inner foliage core (prevents hollow holes inside the tree canopy)
+    total = int(count * 1.65)
+    for i in range(total):
+        core = i < total * 0.35
+        a = rng.uniform(0, 2 * np.pi)
+        r = (R * 0.62 if core else R) * (rng.random() ** 0.55)
+        x, y = cx + np.cos(a) * r, cy + np.sin(a) * r * 1.02
+        L = leaf[0] * rng.uniform(1.8, 2.9)
+        Wd = leaf[1] * rng.uniform(1.7, 2.7)
         ang = rng.uniform(0, 360)
-        col = hx(greens[int(rng.random() * len(greens))]) * rng.uniform(0.8, 1.2)
-        # light from top: brighter upper leaves
-        col = col * (1.15 - 0.35 * (y / S))
+        col = hx(greens[int(rng.random() * len(greens))]) * rng.uniform(0.82, 1.18)
+        # Ambient occlusion: slightly deeper green in core, sunlit brighter on top/outer rim
+        shade = (0.76 if core else 1.0) * (1.16 - 0.34 * (y / S))
+        col = col * shade
         c = tuple(int(min(1, k) * 255) for k in col) + (255,)
         lf = Image.new("RGBA", (int(L * 2 + 4), int(L * 2 + 4)), (0, 0, 0, 0))
         ld = ImageDraw.Draw(lf)
         ld.ellipse([L - Wd / 2 + 2, 2, L + Wd / 2 + 2, 2 * L + 2], fill=c)
-        ld.line([L + 2, 4, L + 2, 2 * L], fill=tuple(int(k * 0.75) for k in c[:3]) + (255,), width=1)
+        ld.line([L + 2, 4, L + 2, 2 * L], fill=tuple(int(k * 0.72) for k in c[:3]) + (255,), width=2)
         lf = lf.rotate(ang, resample=Image.BICUBIC)
-        im.alpha_composite(lf, (int(x - L), int(y - L)))
-    im = im.resize((512, 512), Image.LANCZOS)
-    im.save(os.path.join(OUT, f"{name}_albedo.png"))
-    print("tex", name)
+        px, py = int(x - L), int(y - L)
+        im.alpha_composite(lf, (px, py))
+        # Height bump for Normal map
+        hv = int(120 + 125 * (1.0 - r / max(R, 1)))
+        hd.ellipse([x - Wd * 0.65, y - L * 0.65, x + Wd * 0.65, y + L * 0.65], fill=min(255, hv))
+    im.save(os.path.join(OUT, f"{name}_albedo.png"), optimize=True)
+    # Save matching 1K Normal Map for volumetric leaf lighting
+    h_arr = np.asarray(hm.filter(ImageFilter.GaussianBlur(2.0)), np.float32) / 255.0
+    n_arr = normal_from_height(h_arr, strength=5.0)
+    Image.fromarray((np.clip(n_arr, 0, 1) * 255).astype(np.uint8), "RGB").save(
+        os.path.join(OUT, f"{name}_normal.png"), optimize=True
+    )
+    print("tex", name, "(1K RGBA + normal)")
 
 
 if __name__ == "__main__":
