@@ -166,10 +166,11 @@ const GeoHouseNumbers: React.FC<{ list: GeoHouseNumber[] }> = ({ list }) => {
 
 const KEEP_H = new Set<string>(['shopping', 'hospital', 'sports', 'culture']);
 
-const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; satellite: boolean; onSelect?: (id: string) => void }> = ({
+const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; satellite: boolean; twilight: boolean; onSelect?: (id: string) => void }> = ({
   parsed,
   models,
   satellite,
+  twilight,
   onSelect,
 }) => {
   const { data, heroIndexMap, streetLabels, houseNumbers, districtLabels, greenPolys, playgroundPolys, pitchPolys } = parsed;
@@ -248,6 +249,11 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
       pitchPoly: new THREE.MeshStandardMaterial({ map: makePitchTexture(), color: '#ffffff', roughness: 0.88, ...po(2.5) }),
     };
   }, []);
+
+  useEffect(() => {
+    mats.balc.emissiveIntensity = twilight ? 1.8 : 0.35;
+    mats.plain.emissiveIntensity = twilight ? 1.8 : 0.35;
+  }, [mats, twilight]);
 
   const grass = useMemo(() => {
     const tex = loadConfiguredTexture('/textures/grass/diff.jpg', true, 1, 1, 8);
@@ -329,6 +335,7 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
         <FittedInstances
           url={PROP_FILES.residential}
           places={blocks}
+          twilight={twilight}
           fallback={null}
         />
       )}
@@ -365,8 +372,9 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; models: Set<string>; sate
   );
 };
 
-export const AvanWorld: React.FC<{ satellite?: boolean; onReady?: () => void; onSelect?: (id: string) => void }> = ({
+export const AvanWorld: React.FC<{ satellite?: boolean; twilight?: boolean; onReady?: () => void; onSelect?: (id: string) => void }> = ({
   satellite = false,
+  twilight = false,
   onReady,
   onSelect,
 }) => {
@@ -398,5 +406,5 @@ export const AvanWorld: React.FC<{ satellite?: boolean; onReady?: () => void; on
   }, [parsed, models, onReady]);
 
   if (!parsed || !models) return null;
-  return <AvanInner parsed={parsed} models={models} satellite={satellite} onSelect={onSelect} />;
+  return <AvanInner parsed={parsed} models={models} satellite={satellite} twilight={twilight} onSelect={onSelect} />;
 };

@@ -72,7 +72,7 @@ def mat(name, color="#ffffff", metal=0.0, rough=0.6, emit=None, emit_strength=1.
     b.inputs["Roughness"].default_value = rough
     if coat and "Coat Weight" in b.inputs:
         b.inputs["Coat Weight"].default_value = coat
-        b.inputs["Coat Roughness"].default_value = 0.03
+        b.inputs["Coat Roughness"].default_value = 0.04
     if emit:
         b.inputs["Emission Color"].default_value = (*srgb(emit), 1)
         b.inputs["Emission Strength"].default_value = emit_strength
@@ -102,6 +102,22 @@ def mat(name, color="#ffffff", metal=0.0, rough=0.6, emit=None, emit_strength=1.
             nt.links.new(t.outputs["Color"], sp.inputs["Color"])
             nt.links.new(sp.outputs["Green"], b.inputs["Roughness"])
             nt.links.new(sp.outputs["Blue"], b.inputs["Metallic"])
+            # Wire Red channel to glTF Material Output Occlusion so ORM packs AO + Roughness + Metallic
+            try:
+                ng = bpy.data.node_groups.get("glTF Material Output")
+                if ng is None:
+                    ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+                    ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+                gnode = nt.nodes.new("ShaderNodeGroup")
+                gnode.node_tree = ng
+                nt.links.new(sp.outputs["Red"], gnode.inputs["Occlusion"])
+            except Exception:
+                pass
+        em = img(tex + "_emissive")
+        if em:
+            t = nt.nodes.new("ShaderNodeTexImage"); t.image = em
+            nt.links.new(t.outputs["Color"], b.inputs["Emission Color"])
+            b.inputs["Emission Strength"].default_value = emit_strength
     if alpha < 1:
         b.inputs["Alpha"].default_value = alpha
         try:
@@ -521,53 +537,230 @@ def avan_view():
     b.build("AvanView")
     export("avan_view.glb")
 
-# ───────────────────────── 5. typical 9-storey Yerevan tuff block (one ~26 m section) ─────────────────────────
+# ───────────────────────── 5. ArchViz typical 9-storey Yerevan tuff block (one ~26.4 m section) ─────────────────────────
 def residential_tuff():
     reset(); S = std_mats(); b = B()
-    wall = mat("PinkTuffWall", tex="res_wall", tile=(6.6, 5.6))
-    logg = mat("LoggiaWall", tex="loggia", tile=(3.3, 5.6))
-    panel = mat("TuffParapet", "#c48b78", rough=0.85, tex=None)
-    slab = mat("SlabEdge", "#d9cfc2", rough=0.8)
-    nb, bw, fl, nf, dep = 8, 3.3, 2.8, 9, 1.3
+    # 1K WebP PBR materials (Albedo + Normal + ORM with AO + Emissive on glass)
+    tuff = mat("PinkTuffArch", tex="res_tuff_arch", tile=(6.6, 5.6))
+    conc = mat("ConcreteArch", tex="res_concrete_arch", tile=(4.0, 4.0))
+    win_glass = mat("WindowGlass_Emissive", tex="res_window_glass", tile=(1.0, 1.0),
+                    rough=0.08, metal=0.12, coat=1.0, emit_strength=1.0)
+    frame_m = mat("WindowFrame", "#ebe7de", rough=0.42, metal=0.08)
+    rail_m = mat("BalconyRail", "#2f343a", rough=0.38, metal=0.78)
+    soffit_m = mat("LoggiaSoffit", "#9c9488", rough=0.92)
+    porch_led = mat("PorchLED", "#fff0cc", rough=0.2, emit="#ffdfa0", emit_strength=3.5)
+
+    nb, bw, fl, nf, dep = 8, 3.3, 2.8, 9, 1.35
     L, D = nb * bw, 12.4
     H = nf * fl
-    b.box(S["basalt"], L + 0.2, D + 0.2, 0.6)
-    # main walls: back + sides at full depth; front wall pushed in by the loggia depth (floors 2..9)
-    yF = -D / 2 + dep
-    b.prism(wall, S["roof"], [(-L / 2, yF), (L / 2, yF), (L / 2, D / 2), (-L / 2, D / 2)], 0.6, H)
-    for sx, sy, x, y in ((L, 0.3, 0, yF + 0.15), (L, 0.3, 0, D / 2 - 0.15), (0.3, D - dep, -L / 2 + 0.15, (yF + D / 2) / 2), (0.3, D - dep, L / 2 - 0.15, (yF + D / 2) / 2)):
-        b.box(wall, sx, sy, 0.9, x, y, H)
-    # ground floor front volume (shops / entrances) closes the loggia line
-    b.box(wall, L, dep, fl - 0.6, 0, -D / 2 + dep / 2, 0.6)
-    # loggia back faces get the loggia texture (doors + windows): a thin skin slightly in front of the wall
-    b.box(logg, L, 0.02, H - fl, 0, yF - 0.011, fl)
-    # floor slabs + fins (side walls) + tuff parapet panels with handrail
-    for f in range(1, nf):
-        z = f * fl
-        b.box(slab, L + 0.1, dep + 0.05, 0.18, 0, -D / 2 + dep / 2 - 0.02, z - 0.18)
+    plinth_h = 0.75
+    rec = 0.18  # 18 cm real window recess depth
+
+    def glass_quad_y(cx, y, z0, z1, w, facing, cell_idx):
+        """Place a single recessed window glass quad mapped to 1 of 16 varied apartment interiors."""
+        cu, cv = cell_idx % 4, (cell_idx // 4) % 4
+        u0, u1 = cu * 0.25 + 0.004, (cu + 1) * 0.25 - 0.004
+        v0, v1 = cv * 0.25 + 0.004, (cv + 1) * 0.25 - 0.004
+        hw = w / 2
+        if facing < 0:  # faces -Y (front)
+            c = [(cx - hw, y, z0), (cx + hw, y, z0), (cx + hw, y, z1), (cx - hw, y, z1)]
+        else:           # faces +Y (back)
+            c = [(cx + hw, y, z0), (cx - hw, y, z0), (cx - hw, y, z1), (cx + hw, y, z1)]
+        b.quad(win_glass, c, uvs=((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+
+    def glass_quad_x(x, cy, z0, z1, w, facing, cell_idx):
+        cu, cv = cell_idx % 4, (cell_idx // 4) % 4
+        u0, u1 = cu * 0.25 + 0.004, (cu + 1) * 0.25 - 0.004
+        v0, v1 = cv * 0.25 + 0.004, (cv + 1) * 0.25 - 0.004
+        hw = w / 2
+        if facing < 0:  # faces -X
+            c = [(x, cy + hw, z0), (x, cy - hw, z0), (x, cy - hw, z1), (x, cy + hw, z1)]
+        else:           # faces +X
+            c = [(x, cy - hw, z0), (x, cy + hw, z0), (x, cy + hw, z1), (x, cy - hw, z1)]
+        b.quad(win_glass, c, uvs=((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+
+    # ── 1. Basalt Plinth & Concrete Water-Table Ledge ──
+    b.box(S["basalt"], L + 0.24, D + 0.24, plinth_h, 0, 0, 0, bevel=0.02)
+    b.box(conc, L + 0.32, D + 0.32, 0.10, 0, 0, plinth_h, bevel=0.015)
+
+    # ── 2. Core Structural Body (inset by `rec` on back & sides so every window is genuinely recessed 18 cm) ──
+    yF = -D / 2 + dep          # front loggia back-wall
+    yB_in = D / 2 - rec        # back facade recessed plane
+    xL_in = -L / 2 + rec       # left gable recessed plane
+    xR_in = L / 2 - rec        # right gable recessed plane
+    b.prism(tuff, S["roof"], [(xL_in, yF), (xR_in, yF), (xR_in, yB_in), (xL_in, yB_in)], plinth_h, H)
+
+    # Ground-floor front volume (below floor 2 loggias)
+    b.box(tuff, L - 2 * rec, dep - rec, fl - plinth_h, 0, -D / 2 + rec + (dep - rec) / 2, plinth_h)
+    # Front ground-floor tuff piers & spandrel (creating 18cm recessed ground-floor windows)
+    for k in range(nb + 1):
+        px = -L / 2 + k * bw
+        pw = 0.55 if (k == 0 or k == nb) else 0.72
+        b.box(tuff, pw, rec + 0.04, fl - plinth_h, px, -D / 2 + rec / 2, plinth_h)
+    b.box(tuff, L, rec + 0.04, 0.45, 0, -D / 2 + rec / 2, plinth_h)
+    b.box(tuff, L, rec + 0.04, 0.42, 0, -D / 2 + rec / 2, fl - 0.42)
+    # Ground-floor recessed windows (skip center entrance bay k=3,4)
+    for k in range(nb):
+        if k in (3, 4):
+            continue
+        cx = -L / 2 + (k + 0.5) * bw
+        ww, wh = 1.65, 1.35
+        zs = plinth_h + 0.45
+        b.box(conc, ww + 0.24, rec + 0.10, 0.09, cx, -D / 2 + rec / 2 - 0.04, zs - 0.07)
+        b.box(frame_m, ww, 0.06, 0.06, cx, -D / 2 + rec - 0.03, zs)
+        b.box(frame_m, ww, 0.06, 0.06, cx, -D / 2 + rec - 0.03, zs + wh - 0.06)
+        b.box(frame_m, 0.06, 0.06, wh, cx - ww / 2 + 0.03, -D / 2 + rec - 0.03, zs)
+        b.box(frame_m, 0.06, 0.06, wh, cx + ww / 2 - 0.03, -D / 2 + rec - 0.03, zs)
+        glass_quad_y(cx, -D / 2 + rec - 0.01, zs + 0.05, zs + wh - 0.05, ww - 0.10, -1, k * 3 + 1)
+
+    # ── 3. Back Facade: True 18 cm Recessed Windows (8 bays x 9 floors) + Concrete Sills + Balconies ──
+    for k in range(nb + 1):
+        px = -L / 2 + k * bw
+        pw = 0.60 if (k == 0 or k == nb) else 0.90
+        b.box(tuff, pw, rec + 0.02, H - plinth_h, px, D / 2 - rec / 2, plinth_h)
+    for f in range(nf):
+        zf = f * fl
+        # Horizontal tuff spandrel + concrete floor belt course
+        sp_z0 = plinth_h if f == 0 else zf
+        sp_h = (zf + 0.92) - sp_z0
+        if sp_h > 0.05:
+            b.box(tuff, L, rec + 0.02, sp_h, 0, D / 2 - rec / 2, sp_z0)
+        b.box(tuff, L, rec + 0.02, 0.36, 0, D / 2 - rec / 2, zf + fl - 0.36)
+        if f > 0:
+            b.box(conc, L + 0.08, 0.08, 0.14, 0, D / 2 + 0.03, zf - 0.07)
         for k in range(nb):
-            x = -L / 2 + (k + 0.5) * bw
-            b.box(panel, bw - 0.2, 0.12, 1.0, x, -D / 2 + 0.06, z)
-        b.tube(S["steel"], [(-L / 2, -D / 2 + 0.06, z + 1.08), (L / 2, -D / 2 + 0.06, z + 1.08)], 0.03, seg=4)
+            cx = -L / 2 + (k + 0.5) * bw
+            ww, wh = 1.65, 1.52
+            zs = zf + 0.92
+            # Protruding concrete sill + recessed frame + reflective/emissive glass
+            b.box(conc, ww + 0.22, rec + 0.11, 0.09, cx, D / 2 - rec / 2 + 0.04, zs - 0.07)
+            b.box(frame_m, ww, 0.06, 0.06, cx, yB_in + 0.03, zs)
+            b.box(frame_m, ww, 0.06, 0.06, cx, yB_in + 0.03, zs + wh - 0.06)
+            b.box(frame_m, 0.06, 0.06, wh, cx - ww / 2 + 0.03, yB_in + 0.03, zs)
+            b.box(frame_m, 0.06, 0.06, wh, cx + ww / 2 - 0.03, yB_in + 0.03, zs)
+            glass_quad_y(cx, yB_in + 0.015, zs + 0.05, zs + wh - 0.05, ww - 0.10, +1, (f * 5 + k * 3 + 2) % 16)
+            # Back balconies on alternating bays (floors 2..9) with tuff guard + metallic railing
+            if f >= 1 and k % 2 == 1:
+                b.box(conc, 2.55, 1.05, 0.18, cx, D / 2 + 0.52, zf - 0.16)
+                b.box(soffit_m, 2.45, 0.96, 0.02, cx, D / 2 + 0.50, zf - 0.175)
+                b.box(tuff, 2.55, 0.11, 0.72, cx, D / 2 + 0.99, zf)
+                b.box(conc, 2.59, 0.15, 0.06, cx, D / 2 + 0.99, zf + 0.72)
+                b.box(rail_m, 2.55, 0.04, 0.04, cx, D / 2 + 0.99, zf + 1.04)
+                for rx in (-1.22, -0.42, 0.42, 1.22):
+                    b.box(rail_m, 0.035, 0.035, 0.32, cx + rx, D / 2 + 0.99, zf + 0.75)
+                for sx in (-1.22, 1.22):
+                    b.box(rail_m, 0.04, 0.98, 0.04, cx + sx, D / 2 + 0.50, zf + 1.04)
+
+    # ── 4. Side Gable Walls (-X & +X): 18 cm Recessed Stairwell / Side Windows ──
+    for side in (-1, 1):
+        x_out = side * (L / 2 - rec / 2)
+        x_in = side * (L / 2 - rec)
+        # Solid vertical tuff corners + center pier (leaving 2 recessed vertical window columns)
+        b.box(tuff, rec + 0.02, 2.8, H - plinth_h, x_out, yF + 1.4, plinth_h)
+        b.box(tuff, rec + 0.02, 2.8, H - plinth_h, x_out, D / 2 - 1.4, plinth_h)
+        b.box(tuff, rec + 0.02, 2.9, H - plinth_h, x_out, (yF + D / 2) / 2, plinth_h)
+        wy_list = [yF + 3.45, D / 2 - 3.45]
+        for f in range(nf):
+            zf = f * fl
+            sp_z0 = plinth_h if f == 0 else zf
+            sp_h = (zf + 0.95) - sp_z0
+            if sp_h > 0.05:
+                b.box(tuff, rec + 0.02, D - dep, sp_h, x_out, (yF + D / 2) / 2, sp_z0)
+            b.box(tuff, rec + 0.02, D - dep, 0.42, x_out, (yF + D / 2) / 2, zf + fl - 0.42)
+            for wi, wy in enumerate(wy_list):
+                ww, wh = 1.25, 1.43
+                zs = zf + 0.95
+                b.box(conc, rec + 0.10, ww + 0.18, 0.08, x_out + side * 0.04, wy, zs - 0.06)
+                b.box(frame_m, 0.06, ww, 0.06, x_in + side * 0.03, wy, zs)
+                b.box(frame_m, 0.06, ww, 0.06, x_in + side * 0.03, wy, zs + wh - 0.06)
+                glass_quad_x(x_in + side * 0.015, wy, zs + 0.05, zs + wh - 0.05, ww - 0.10, side, (f * 3 + wi * 5 + (1 if side > 0 else 4)) % 16)
+
+    # ── 5. Front Facade Loggias (Floors 2..9): Deep Recessed Balconies, Doors, Railings & Enclosed Bays ──
+    # Vertical tuff fin-walls separating the 8 loggia bays
     for k in range(nb + 1):
         x = -L / 2 + k * bw
-        b.box(wall, 0.25, dep, H - fl + 0.18, x, -D / 2 + dep / 2, fl - 0.18)
-    b.box(slab, L + 0.2, dep + 0.1, 0.3, 0, -D / 2 + dep / 2, H)       # top slab (cornice)
-    # back facade: small balconies every 2nd bay
+        fw = 0.34 if (k == 0 or k == nb) else 0.26
+        b.box(tuff, fw, dep, H - fl + 0.20, x, -D / 2 + dep / 2, fl - 0.20)
     for f in range(1, nf):
-        for k in range(1, nb, 2):
-            x = -L / 2 + (k + 0.5) * bw
-            b.box(slab, 2.4, 1.0, 0.15, x, D / 2 + 0.5, f * fl - 0.15)
-            b.box(panel, 2.4, 0.1, 0.95, x, D / 2 + 0.95, f * fl)
-    # entrance porch on the front
-    b.box(S["dark"], 3.0, 1.6, 0.2, 0, -D / 2 - 0.8, 2.6, bevel=0.03)
-    b.box(S["glassdoor"], 1.6, 0.1, 2.2, 0, -D / 2 - 0.02, 0.6)
-    # roof: parapet coping + lift machine room + vents
-    for sx, sy, x, y in ((L, 0.25, 0, yF + 0.12), (L, 0.25, 0, D / 2 - 0.12)):
-        b.box(S["coping"], sx, sy, 0.08, x, y, H + 0.9)
-    b.box(wall, 3.6, 3.0, 2.4, 0, 2.0, H + 0.3)
+        z = f * fl
+        # Beveled concrete floor slab + darker underside soffit for realistic contact shadow
+        b.box(conc, L + 0.14, dep + 0.08, 0.20, 0, -D / 2 + dep / 2 - 0.03, z - 0.20)
+        b.box(soffit_m, L - 0.1, dep - 0.05, 0.02, 0, -D / 2 + dep / 2, z - 0.21)
+        for k in range(nb):
+            cx = -L / 2 + (k + 0.5) * bw
+            # Recessed apartment window + balcony door on the loggia back wall (yF)
+            glass_quad_y(cx - 0.62, yF - 0.02, z + 0.12, z + 2.25, 0.85, -1, (f * 7 + k * 2) % 16)
+            b.box(frame_m, 0.92, 0.06, 0.06, cx - 0.62, yF - 0.03, z + 2.25)
+            glass_quad_y(cx + 0.58, yF - 0.02, z + 0.88, z + 2.25, 1.32, -1, (f * 5 + k * 3 + 6) % 16)
+            b.box(conc, 1.44, 0.14, 0.07, cx + 0.58, yF - 0.07, z + 0.82)
+            b.box(frame_m, 1.38, 0.06, 0.06, cx + 0.58, yF - 0.03, z + 2.25)
+
+            # Tuff parapet wall + concrete coping cap
+            b.box(tuff, bw - 0.24, 0.13, 0.82, cx, -D / 2 + 0.07, z)
+            b.box(conc, bw - 0.20, 0.17, 0.06, cx, -D / 2 + 0.07, z + 0.82)
+
+            # Alternating authentic Yerevan enclosed glazed loggias vs open balconies with metallic railings
+            enclosed = ((f * 3 + k) % 4 == 1)
+            if enclosed:
+                b.box(frame_m, bw - 0.26, 0.07, 0.06, cx, -D / 2 + 0.07, z + 0.88)
+                b.box(frame_m, bw - 0.26, 0.07, 0.06, cx, -D / 2 + 0.07, z + fl - 0.26)
+                for mx in (-0.98, 0.0, 0.98):
+                    b.box(frame_m, 0.055, 0.07, fl - 1.12, cx + mx, -D / 2 + 0.07, z + 0.88)
+                glass_quad_y(cx, -D / 2 + 0.08, z + 0.92, z + fl - 0.26, bw - 0.34, -1, (f * 3 + k * 7 + 9) % 16)
+            else:
+                # Metallic top handrail + vertical balusters
+                b.box(rail_m, bw - 0.22, 0.045, 0.045, cx, -D / 2 + 0.07, z + 1.12)
+                for bi in (-1.15, -0.38, 0.38, 1.15):
+                    b.box(rail_m, 0.028, 0.028, 0.28, cx + bi, -D / 2 + 0.07, z + 0.86)
+
+    # Top overhanging concrete cornice slab
+    b.box(conc, L + 0.32, dep + 0.18, 0.32, 0, -D / 2 + dep / 2 - 0.04, H, bevel=0.025)
+
+    # ── 6. Front Entrance Portal, Steps, Canopy & Warm Porch Light ──
+    b.box(S["basalt"], 4.2, 1.5, 0.22, 0, -D / 2 - 0.65, 0, bevel=0.02)
+    b.box(S["basalt"], 3.6, 1.0, 0.22, 0, -D / 2 - 0.45, 0.22, bevel=0.02)
+    b.box(S["basalt"], 3.2, 0.6, 0.22, 0, -D / 2 - 0.25, 0.44, bevel=0.02)
+    # Recessed entrance vestibule door + transom
+    b.box(S["dark"], 2.3, 0.24, 2.35, 0, -D / 2 + 0.04, 0.66)
+    b.box(S["glassdoor"], 1.9, 0.08, 2.15, 0, -D / 2 + 0.02, 0.72)
+    # Steel & concrete entrance canopy + side columns + warm soffit LED strip
+    b.box(S["dark"], 3.8, 1.8, 0.24, 0, -D / 2 - 0.88, 2.95, bevel=0.03)
+    b.box(porch_led, 2.2, 0.22, 0.04, 0, -D / 2 - 0.75, 2.92)
+    for sx in (-1.75, 1.75):
+        b.box(rail_m, 0.12, 0.12, 2.75, sx, -D / 2 - 1.55, 0.22)
+
+    # ── 7. Rooftop Parapets, Lift Machine Room, Vent Stacks & Rainwater Downspouts ──
+    for sx, sy, x, y in (
+        (L + 0.08, 0.32, 0, -D / 2 + 0.16),
+        (L + 0.08, 0.32, 0, D / 2 - 0.16),
+        (0.32, D, -L / 2 + 0.16, 0),
+        (0.32, D, L / 2 - 0.16, 0),
+    ):
+        b.box(tuff, sx, sy, 0.92, x, y, H)
+        b.box(S["coping"], sx + 0.06, sy + 0.06, 0.08, x, y, H + 0.92)
+
+    # Elevator shaft / lift machine room
+    b.box(tuff, 4.4, 3.4, 2.75, 0, 1.8, H + 0.15)
+    b.box(conc, 4.75, 3.75, 0.22, 0, 1.8, H + 2.90, bevel=0.02)
+    b.box(rail_m, 1.0, 0.08, 2.0, -1.2, 0.08, H + 0.25)   # steel service door
+    b.box(S["dark"], 1.4, 0.08, 0.75, 0.8, 0.08, H + 1.55)  # louvered vent grille
+
+    # 4 concrete/metal ventilation exhaust chimneys with rain caps
     for k in range(4):
-        b.cyl(S["conc"], 0.25, 0.25, 0.9, -L / 2 + 3 + k * 6.5, 3.5, H + 0.3, seg=8)
+        vx = -L / 2 + 3.2 + k * 6.6
+        b.box(conc, 0.85, 0.85, 1.15, vx, 3.4, H + 0.10)
+        b.box(S["coping"], 1.05, 1.05, 0.10, vx, 3.4, H + 1.40)
+        for dx, dy in ((-0.32, -0.32), (0.32, -0.32), (-0.32, 0.32), (0.32, 0.32)):
+            b.box(rail_m, 0.05, 0.05, 0.20, vx + dx, 3.4 + dy, H + 1.22)
+    # Rooftop antenna mast
+    b.cyl(rail_m, 0.04, 0.03, 3.2, 2.5, 2.0, H + 2.95, seg=6)
+    b.box(rail_m, 1.2, 0.03, 0.03, 2.5, 2.0, H + 5.75)
+
+    # 4 vertical rainwater downspouts along building corners
+    for dx in (-L / 2 + 0.28, L / 2 - 0.28):
+        for dy in (-D / 2 - 0.06, D / 2 + 0.06):
+            b.cyl(rail_m, 0.065, 0.065, H - 0.4, dx, dy, 0.4, seg=8)
+
     b.build("ResidentialTuff")
     export("residential_tuff.glb")
 

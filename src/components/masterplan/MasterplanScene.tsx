@@ -29,6 +29,7 @@ const LOW = typeof window !== 'undefined' && (window.matchMedia('(pointer: coars
 const GOLD = '#f5c451';
 const RING_GLOW = new THREE.Color(2.6, 1.9, 0.55); // >1 = emissive, picked up by the bloom
 const SUN = new THREE.Vector3(-0.65, 0.33, 0.38).normalize();
+const SUN_TWILIGHT = new THREE.Vector3(-0.92, 0.035, 0.38).normalize();
 
 /** Ararat on the horizon so the map never ends in a void (scaled up: the district is ~2 km wide) */
 const Horizon: React.FC = () => (
@@ -247,6 +248,7 @@ interface Props {
   command: MapCommand | null;
   onSelect: (id: AmenityId) => void;
   satellite: boolean;
+  twilight: boolean;
   overlay: OverlayState;
   onPickOverlayWorldPoint: (pt: [number, number]) => void;
   customItems: CustomPlacement[];
@@ -261,6 +263,7 @@ export const MasterplanScene: React.FC<Props> = ({
   command,
   onSelect,
   satellite,
+  twilight,
   overlay,
   onPickOverlayWorldPoint,
   customItems,
@@ -277,7 +280,8 @@ export const MasterplanScene: React.FC<Props> = ({
   }, []);
   const onHero = useCallback((id: string) => onSelect(id as AmenityId), [onSelect]);
   const selected = AMENITIES.find((a) => a.id === selectedId) ?? null;
-  const sunPos = useMemo(() => SUN.clone().multiplyScalar(1600).toArray() as [number, number, number], []);
+  const sunDir = twilight ? SUN_TWILIGHT : SUN;
+  const sunPos = useMemo(() => sunDir.clone().multiplyScalar(1600).toArray() as [number, number, number], [sunDir]);
   return (
     <Canvas
       dpr={LOW ? [1, 1.25] : [1, 1.5]}
@@ -286,16 +290,23 @@ export const MasterplanScene: React.FC<Props> = ({
       camera={{ position: OVERVIEW.position, fov: 45, near: 2, far: 16000 }}
       className="h-full w-full"
     >
-      <Sky distance={9000} sunPosition={SUN.toArray() as [number, number, number]} turbidity={5} rayleigh={1.4} mieCoefficient={0.004} mieDirectionalG={0.85} />
-      <fog attach="fog" args={['#d8cbb8', 1700, 4300]} />
+      <Sky
+        distance={9000}
+        sunPosition={sunDir.toArray() as [number, number, number]}
+        turbidity={twilight ? 10 : 5}
+        rayleigh={twilight ? 3.2 : 1.4}
+        mieCoefficient={twilight ? 0.012 : 0.004}
+        mieDirectionalG={0.85}
+      />
+      <fog attach="fog" args={[twilight ? '#242c44' : '#d8cbb8', 1700, 4300]} />
       <Suspense fallback={null}>
-        <Environment files="/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr" environmentIntensity={0.75} />
+        <Environment files="/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr" environmentIntensity={twilight ? 0.24 : 0.75} />
       </Suspense>
-      <hemisphereLight args={['#cfe0ff', '#7d6b4f', 0.85]} />
+      <hemisphereLight args={[twilight ? '#3c5285' : '#cfe0ff', twilight ? '#1d2233' : '#7d6b4f', twilight ? 0.55 : 0.85]} />
       <directionalLight
         position={sunPos}
-        intensity={3.1}
-        color="#ffd7a8"
+        intensity={twilight ? 1.15 : 3.1}
+        color={twilight ? '#ff9352' : '#ffd7a8'}
         castShadow
         shadow-mapSize={LOW ? [2048, 2048] : [4096, 4096]}
         shadow-bias={-0.0004}
@@ -309,7 +320,7 @@ export const MasterplanScene: React.FC<Props> = ({
       />
       <Horizon />
       <EsriSatelliteLayer visible={satellite} terrainVersion={terrainVersion} />
-      <AvanWorld satellite={satellite} onReady={onReady} onSelect={onHero} />
+      <AvanWorld satellite={satellite} twilight={twilight} onReady={onReady} onSelect={onHero} />
       <ReferenceOverlayMesh
         overlay={overlay}
         terrainVersion={terrainVersion}

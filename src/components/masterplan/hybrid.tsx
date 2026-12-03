@@ -406,11 +406,12 @@ export const GlbProps: React.FC<{ sets: Record<string, PropPlace[]>; fallback: R
 
 /** one glb drawn many times, each instance auto-fitted to its own footprint (len x h x depth) -> InstancedMesh per part */
 export interface FitPlace { x: number; z: number; ry: number; len: number; depth: number; h: number }
-const FittedInner: React.FC<{ url: string; places: FitPlace[] }> = ({ url, places }) => {
+const FittedInner: React.FC<{ url: string; places: FitPlace[]; twilight?: boolean }> = ({ url, places, twilight = false }) => {
   const { scene } = useModel(url);
-  const group = useMemo(() => {
+  const { group, emissiveMats } = useMemo(() => {
     const g = new THREE.Group();
     const parts = partsOf(scene);
+    const eMats: THREE.MeshStandardMaterial[] = [];
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(scene);
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
@@ -422,6 +423,15 @@ const FittedInner: React.FC<{ url: string; places: FitPlace[] }> = ({ url, place
       return { maxH, minH };
     });
     parts.forEach((pt) => {
+      const m = pt.mat as THREE.MeshStandardMaterial;
+      if (m.isMeshStandardMaterial) {
+        if (m.emissiveMap || /emissive|porchled/i.test(m.name)) {
+          eMats.push(m);
+          if (/glass/i.test(m.name)) {
+            m.envMapIntensity = 2.0;
+          }
+        }
+      }
       const inst = new THREE.InstancedMesh(pt.geo, pt.mat, places.length);
       places.forEach((p, i) => {
         T.makeTranslation(p.x, heights[i].maxH, p.z); R.makeRotationY(p.ry);
@@ -446,14 +456,23 @@ const FittedInner: React.FC<{ url: string; places: FitPlace[] }> = ({ url, place
     });
     plinthInst.castShadow = true; plinthInst.receiveShadow = true; plinthInst.frustumCulled = false;
     g.add(plinthInst);
-    return g;
+    return { group: g, emissiveMats: eMats };
   }, [scene, places]);
+
+  useEffect(() => {
+    emissiveMats.forEach((m) => {
+      const isPorch = /porchled/i.test(m.name);
+      m.emissiveIntensity = isPorch ? (twilight ? 4.5 : 1.2) : (twilight ? 2.4 : 0.22);
+      m.needsUpdate = true;
+    });
+  }, [emissiveMats, twilight]);
+
   return <primitive object={group} />;
 };
-export const FittedInstances: React.FC<{ url: string; places: FitPlace[]; fallback: React.ReactNode }> = ({ url, places, fallback }) => (
+export const FittedInstances: React.FC<{ url: string; places: FitPlace[]; twilight?: boolean; fallback: React.ReactNode }> = ({ url, places, twilight = false, fallback }) => (
   <Boundary fallback={fallback} name={url}>
     <Suspense fallback={fallback}>
-      <FittedInner url={url} places={places} />
+      <FittedInner url={url} places={places} twilight={twilight} />
     </Suspense>
   </Boundary>
 );

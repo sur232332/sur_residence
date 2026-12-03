@@ -48,7 +48,7 @@ def normal_from_height(h, strength=4.0):
     return np.stack([nx / l, ny / l, nz / l], -1) * 0.5 + 0.5
 
 
-def save(name, alb, height=None, rough=None, metal=None, strength=4.0, size=N):
+def save(name, alb, height=None, rough=None, metal=None, strength=4.0, size=N, ao=None, emissive=None):
     def w(arr, suffix, mode="RGB"):
         im = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8), mode)
         if im.size[0] != size:
@@ -58,8 +58,11 @@ def save(name, alb, height=None, rough=None, metal=None, strength=4.0, size=N):
     if height is not None:
         w(normal_from_height(height, strength), "normal")
     if rough is not None:
+        occ = ao if ao is not None else np.ones_like(rough)
         m = metal if metal is not None else np.zeros_like(rough)
-        w(np.stack([np.ones_like(rough), rough, m], -1), "orm")
+        w(np.stack([occ, rough, m], -1), "orm")
+    if emissive is not None:
+        w(emissive, "emissive")
     print("tex", name)
 
 
@@ -189,7 +192,142 @@ def string_course(alb, hgt, um, vm, every, band, col, Hm):
         hgt[m] += 0.3
 
 
+def build_res_archviz():
+    """ArchViz 1K PBR sets for the typical 9-storey Yerevan pink/apricot tuff block."""
+    u, v = grid_xy(N)
+
+    # 1. Pure Armenian pink/apricot volcanic tuff ashlar (6.6 x 5.6 m) with crisp mortar, pores, AO & Normal
+    TUFF_ARCH = ["#d48c73", "#c87d63", "#de9a7e", "#bd745b", "#d99375", "#e2a488", "#c57a65"]
+    um, vm = u * 6.6, v * 5.6
+    base, j = blocks(um, vm, bw=0.58, bh=0.29, palette=TUFF_ARCH, seed=211, joint=0.015)
+    # Multi-scale volcanic pores + subtle horizontal chisel texture + subtle weathering
+    p_fine = noise(N, 160, 212, 2)
+    p_med = noise(N, 48, 213, 3)
+    p_mac = noise(N, 8, 214, 3)
+    pore_pits = (p_fine > 0.68).astype(np.float32) * 0.16 + (p_med > 0.74).astype(np.float32) * 0.10
+    alb = base * (1.0 - pore_pits)[..., None] * (0.91 + 0.18 * p_mac)[..., None]
+    # Mortar joints: darker warm grey-beige cement with baked crevice AO
+    mortar_col = hx("#8f7c6e") * (0.9 + 0.2 * p_fine)[..., None]
+    alb[j] = mortar_col[j]
+    # Slight edge darkening near mortar joints for tactile depth
+    j_soft = np.asarray(Image.fromarray((j.astype(np.uint8) * 255)).filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255.0
+    ao = np.clip(1.0 - 0.36 * j_soft - 0.16 * pore_pits, 0.45, 1.0)
+    alb *= (0.82 + 0.18 * ao)[..., None]
+    hgt = (p_med * 0.35 + p_fine * 0.18 - pore_pits * 0.45) * (~j) - j.astype(np.float32) * 0.65
+    rgh = np.clip(0.80 + 0.08 * p_med + 0.06 * j.astype(np.float32) + 0.05 * pore_pits, 0.76, 0.96)
+    save("res_tuff_arch", alb, hgt, rgh, np.zeros_like(rgh), strength=7.5, ao=ao)
+
+    # 2. Architectural concrete / plaster trim & panel texture (4.0 x 4.0 m) with subtle seams, edge wear & AO
+    umc, vmc = u * 4.0, v * 4.0
+    cn1 = noise(N, 16, 221, 4)
+    cn2 = noise(N, 96, 222, 3)
+    cn3 = noise(N, 4, 223, 2)
+    seam = ((umc % 2.0) < 0.016) | ((vmc % 1.0) < 0.014)
+    # Subtle rain weathering streaks near top/bottom of panel courses
+    fv_course = (vmc % 1.0)
+    wear = np.clip(1.0 - fv_course * 3.5, 0, 1) * (0.5 + 0.5 * cn1) * 0.14
+    c_alb = np.ones((N, N, 3), np.float32) * hx("#d8d1c4") * (0.90 + 0.14 * cn1 + 0.06 * cn2)[..., None]
+    c_alb *= (1.0 - wear)[..., None]
+    c_alb[seam] *= 0.68
+    c_ao = np.clip(1.0 - seam.astype(np.float32) * 0.35 - wear * 1.1, 0.55, 1.0)
+    c_alb *= (0.86 + 0.14 * c_ao)[..., None]
+    c_hgt = cn2 * 0.25 + cn1 * 0.15 - seam.astype(np.float32) * 0.55
+    c_rgh = np.clip(0.80 + 0.10 * cn3 + 0.06 * seam.astype(np.float32), 0.74, 0.95)
+    save("res_concrete_arch", c_alb, c_hgt, c_rgh, np.zeros_like(c_rgh), strength=4.5, ao=c_ao)
+
+    # 3. 4x4 Varied Apartment Window Interior Depth + Reflective Glass + Nighttime Emissive Atlas
+    # Mapped 1:1 over 4 bays x 4 floors (or tiled cleanly) so each window shows unique curtains/rooms/lights
+    g_alb = np.zeros((N, N, 3), np.float32)
+    g_hgt = np.zeros((N, N), np.float32)
+    g_rgh = np.full((N, N), 0.08, np.float32)
+    g_met = np.full((N, N), 0.12, np.float32)
+    g_ao = np.ones((N, N), np.float32)
+    g_emi = np.zeros((N, N, 3), np.float32)
+
+    rng = np.random.default_rng(231)
+    cells = 4
+    cs = N // cells
+    sky_n = noise(N, 8, 232, 3)
+
+    # Deterministic varied lit apartments (~45% lit at twilight/night, varied warm/neutral Kelvin)
+    lit_pattern = [
+        1, 0, 1, 0,
+        0, 1, 0, 1,
+        1, 0, 0, 1,
+        0, 1, 1, 0,
+    ]
+    warm_tones = ["#ffcf86", "#ffe3ad", "#ffbe6b", "#fff0cf", "#ffd896"]
+    curtain_cols = ["#d8cbb6", "#c4b097", "#e3dac8", "#9c8d7a", "#b7c2c8", "#c8a98a"]
+
+    for cy in range(cells):
+        for cx in range(cells):
+            idx = cy * cells + cx
+            y0, y1 = cy * cs, (cy + 1) * cs
+            x0, x1 = cx * cs, (cx + 1) * cs
+            ly, lx = np.mgrid[0:cs, 0:cs].astype(np.float32) / cs
+            # ly=0 is top of window, ly=1 is bottom
+            # Interior room depth: darker ceiling (top), subtle back wall perspective, floor shadow
+            ceiling = np.clip(1.0 - ly * 3.8, 0, 1)
+            back_wall = hx("#232d38") * (0.75 + 0.35 * (1.0 - ly))[..., None]
+            # Sky reflection gradient on outer glass
+            sky_col = hx("#273c52") * ly[..., None] + hx("#7fa3bf") * (1.0 - ly)[..., None]
+            sky_col *= (0.85 + 0.25 * sky_n[y0:y1, x0:x1])[..., None]
+
+            cell = back_wall * 0.55 + sky_col * 0.45
+
+            # Curtains on left / right sides with vertical folds
+            has_curtain = rng.random() < 0.72
+            cw_l = rng.uniform(0.14, 0.28) if has_curtain else 0.0
+            cw_r = rng.uniform(0.14, 0.28) if has_curtain else 0.0
+            curt_mask = (lx < cw_l) | (lx > 1.0 - cw_r)
+            if has_curtain:
+                ccol = hx(curtain_cols[int(rng.random() * len(curtain_cols))])
+                folds = 0.85 + 0.15 * np.sin(lx * np.pi * 24.0)
+                curt_rgb = ccol * folds[..., None] * (0.55 + 0.45 * (1.0 - ceiling * 0.5))[..., None]
+                cell[curt_mask] = cell[curt_mask] * 0.38 + curt_rgb[curt_mask] * 0.62
+
+            # Subtle interior Venetian blinds on some uncurtained windows
+            if not has_curtain and rng.random() < 0.5:
+                blind_h = rng.uniform(0.25, 0.6)
+                blinds = (ly < blind_h) & ((np.sin(ly * np.pi * 38.0)) > -0.2)
+                cell[blinds] = cell[blinds] * 0.45 + hx("#cfc8bc") * 0.55
+
+            # Subtle warm interior light & Emissive Map
+            if lit_pattern[idx]:
+                lt = hx(warm_tones[idx % len(warm_tones)])
+                # Soft ceiling-lamp radial falloff inside room
+                rad = np.sqrt((lx - 0.5) ** 2 * 1.1 + (ly - 0.38) ** 2 * 1.4)
+                glow = np.clip(1.05 - rad * 0.85, 0.28, 1.0)
+                # Curtains slightly attenuate glow
+                atten = np.where(curt_mask, 0.48, 1.0)
+                # Subtle furniture/silhouette at bottom 18%
+                furn = (ly > 0.82) & (np.abs(lx - 0.5) < 0.32)
+                atten = np.where(furn, atten * 0.35, atten)
+                emi_cell = lt * (glow * atten * (0.72 + 0.28 * rng.random()))[..., None]
+                g_emi[y0:y1, x0:x1] = emi_cell
+                # Daytime albedo also shows a hint of warm lit room behind glass
+                cell = cell * 0.62 + emi_cell * 0.38
+
+            # Soft top & left recess AO shadow inside the window reveal
+            reveal_sh = np.clip(ly / 0.14, 0.42, 1.0) * np.clip(lx / 0.08, 0.55, 1.0)
+            cell *= reveal_sh[..., None]
+            g_emi[y0:y1, x0:x1] *= reveal_sh[..., None]
+
+            # Thin interior window mullion shadow lines (crossbar)
+            mull = (np.abs(lx - 0.5) < 0.018) | (np.abs(ly - 0.30) < 0.018)
+            cell[mull] = hx("#dcd8cf") * reveal_sh[mull, None]
+            g_emi[y0:y1, x0:x1][mull] = 0.0
+            g_rgh[y0:y1, x0:x1][mull] = 0.45
+            g_met[y0:y1, x0:x1][mull] = 0.05
+            g_hgt[y0:y1, x0:x1][mull] = 0.35
+
+            g_alb[y0:y1, x0:x1] = cell
+
+    save("res_window_glass", g_alb, g_hgt, g_rgh, g_met, strength=2.5, ao=g_ao, emissive=g_emi)
+
+
 def build_all():
+    build_res_archviz()
     TUFF_PINK = ["#c98f7e", "#bf8574", "#d49c88", "#b97c6c", "#cf9886"]
     TUFF_APRI = ["#d9915f", "#cf8552", "#e09e6b", "#c97c4b", "#dba071"]
     TRAV = ["#efe9dc", "#e8e0cf", "#f3eee4", "#e2d9c6"]
