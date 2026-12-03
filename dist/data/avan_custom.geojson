@@ -1,0 +1,36 @@
+{
+  "type": "FeatureCollection",
+  "name": "avan_custom",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "babajanyan_gazebo_1",
+      "properties": {
+        "type": "gazebo",
+        "rotationDeg": 0,
+        "scale": 1,
+        "x": 546,
+        "z": -256
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [44.577424, 40.2203]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "babajanyan_bench_1",
+      "properties": {
+        "type": "bench",
+        "rotationDeg": 180,
+        "scale": 1,
+        "x": 572,
+        "z": -254
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [44.57773, 40.220282]
+      }
+    }
+  ]
+}

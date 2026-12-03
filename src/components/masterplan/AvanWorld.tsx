@@ -9,6 +9,7 @@ import { CardTrees, CustomGLBModel, FittedInstances, GlbCarFleet, GlbProps, GlbT
 import { applyFlatZones, elev, loadTerrain, minElev, terrainGeometry, terrainReady, withHole } from './terrain';
 import { PIT, flatZones } from './babajanyan';
 import { CULTURE, CultureGarden, DistrictLabels, HouseNumbers, SunkenYard, carveBabajanyan, gardenBenches, gardenTrees, garagePlaces, groundWithPit, useAvanNumbers } from './babajanyan';
+import { generateCourtyardFill } from './courtyardFill';
 import { CAR_COL, CarFleet, CarSpec, G, Inst, M, Place, makePath } from './StreetProps';
 
 
@@ -54,6 +55,24 @@ function glassTexture() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
+
+function groundAoTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 64; cv.height = 4;
+  const g = cv.getContext('2d')!;
+  const gr = g.createLinearGradient(0, 0, 64, 0);
+  gr.addColorStop(0.0, 'rgba(15, 22, 36, 0.44)');
+  gr.addColorStop(0.35, 'rgba(15, 22, 36, 0.22)');
+  gr.addColorStop(1.0, 'rgba(15, 22, 36, 0.0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 4);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+const shrubGeo = new THREE.IcosahedronGeometry(0.62, 1).scale(1.15, 0.78, 1.15).translate(0, 0.42, 0);
+const shrubMat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+const SHRUB_COLS = ['#467532', '#55873a', '#3d692c', '#639442'];
 
 // ───────────── cheap blob trees (trunk + low-poly crown) ─────────────
 const trunkGeo = new THREE.CylinderGeometry(0.18, 0.26, 1, 5).translate(0, 0.5, 0);
@@ -150,23 +169,28 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
   }, [data, models, heroes]);
   const built = useMemo(() => {
     const b = buildBuildings(data, new Set([...heroes.map((h) => h.i), ...blocks.map((p) => p.i)])), roads = buildRoads(data), extras = buildExtras(data, models.has(PROP_FILES.props));
-    return { b, roads, extras };
+    const fill = generateCourtyardFill(data);
+    return { b, roads, extras, fill };
   }, [data, heroes, blocks, models]);
 
   const mats = useMemo(() => {
     const fb = makeFacadeTexture(true), fp = makeFacadeTexture(false);
-    const asph = asphaltTexture(), pav = paverTexture(), gl = glassTexture();
+    const asph = asphaltTexture(), pav = paverTexture(), gl = glassTexture(), aoTex = groundAoTexture();
     const po = (f: number) => ({ polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -f });
     return {
       balc: new THREE.MeshStandardMaterial({ map: fb.map, emissiveMap: fb.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0.45, vertexColors: true, roughness: 0.9 }),
       plain: new THREE.MeshStandardMaterial({ map: fp.map, emissiveMap: fp.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0.45, vertexColors: true, roughness: 0.9 }),
       glass: new THREE.MeshPhysicalMaterial({ map: gl, vertexColors: true, roughness: 0.04, metalness: 0.92, envMapIntensity: 2.6, clearcoat: 1, clearcoatRoughness: 0.03 }),
       roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
-      asphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#cfcfcf', roughness: 0.95, ...po(1) }),
-      walk: new THREE.MeshStandardMaterial({ map: pav, roughness: 0.95, ...po(0.5) }),
-      marks: new THREE.MeshBasicMaterial({ color: '#efece2', ...po(2) }),
-      foot: new THREE.MeshStandardMaterial({ color: '#bba98a', roughness: 1, ...po(0.8) }),
-      zebra: new THREE.MeshBasicMaterial({ color: '#f1efe6' }),
+      // 2GIS crisp high-contrast palette: deep slate main roads, lighter courtyard 3D asphalt, bright concrete curbs
+      asphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#8d94a0', roughness: 0.92, ...po(1.2) }),
+      courtAsphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#aeb4be', roughness: 0.94, ...po(1.0) }),
+      curbs: new THREE.MeshStandardMaterial({ color: '#e6e2d8', roughness: 0.82 }),
+      groundAO: new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, ...po(1.6) }),
+      walk: new THREE.MeshStandardMaterial({ map: pav, color: '#e6e2d8', roughness: 0.92, ...po(0.5) }),
+      marks: new THREE.MeshBasicMaterial({ color: '#f8f7f2', ...po(2.2) }),
+      foot: new THREE.MeshStandardMaterial({ color: '#c8bc9f', roughness: 0.96, ...po(0.8) }),
+      zebra: new THREE.MeshBasicMaterial({ color: '#f8f7f2' }),
       pitch: new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 1 }),
       basket: new THREE.MeshStandardMaterial({ map: makeBasketballTexture(), roughness: 0.9 }),
       tennis: new THREE.MeshStandardMaterial({ map: makeTennisTexture(), roughness: 0.95 }),
@@ -179,7 +203,8 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
   const nums = useAvanNumbers();
   const grass = useMemo(() => {
     const tex = loadConfiguredTexture('/textures/grass/diff.jpg', true, 1, 1, 8);
-    const m = new THREE.MeshStandardMaterial({ map: tex, color: '#b9b784', roughness: 1 });
+    // Clean 2GIS sunlit meadow green
+    const m = new THREE.MeshStandardMaterial({ map: tex, color: '#b4ce8c', roughness: 0.98 });
     return terrainReady() ? withHole(m, PIT) : m;   // the garage yard is cut out of the terrain
   }, []);
   const groundGeo = useMemo(() => (terrainReady() ? terrainGeometry(8) : groundWithPit(16000, 8)), []);
@@ -236,7 +261,15 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
     });
     const parkTrees = [...built.extras.trees, ...gardenTrees()];
     const treesA = [...parkTrees, ...data.treeA].slice(0, 460);
-    const treesRest = [...data.treeA.slice(460 - parkTrees.length).map(([x, z, s]) => [x, z, s * 4.6]), ...data.treeB];
+    const treesRest = [
+      ...data.treeA.slice(460 - parkTrees.length).map(([x, z, s]) => [x, z, s * 4.6]),
+      ...built.fill.trees.map(([x, z, s]) => [x, z, s * 4.6]),
+      ...data.treeB,
+    ];
+    const courtyardShrubs: Place[] = built.fill.shrubs.map(([x, z, s, ci]) => ({
+      x, y: 0.02, z, ry: hash(ci + Math.round(x), Math.round(z)) * 6,
+      sx: s, sy: s * 0.9, sz: s, color: SHRUB_COLS[ci % SHRUB_COLS.length],
+    }));
     const pg: THREE.BufferGeometry[] = data.pitch.map(([x, z, ry]) =>
       new THREE.PlaneGeometry(18, 28).rotateX(-Math.PI / 2).rotateY(ry).translate(x, elev(x, z) + 0.11, z));
     const pitchGeo = pg.length ? mergeGeometries(pg, false) : null;
@@ -262,7 +295,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
     });
     // courtyard_props.glb placements (same spots as the procedural props they replace)
     const P = (x: number, z: number, ry: number): PropPlace => ({ x, z, ry });
-    const lampsAll = [...data.lamps, ...built.extras.lamps];
+    const lampsAll = [...data.lamps, ...built.extras.lamps, ...built.fill.lamps];
     const [px, pz] = data.park, [gx, gz] = data.play;
     const parkBenches = Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * 2 * Math.PI + Math.PI / 8;
@@ -280,7 +313,7 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       Goal: goals,
     };
     const playhouse = { PlayHouse: [P(gx + 4, gz - 3, 0)] };
-    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest, props, playhouse, nPark: parkTrees.length };
+    return { pitchGeo, signs, zebra, cars, nMove, lampPole, lampHead, bus, benchW, benchL, treesA, treesRest, courtyardShrubs, props, playhouse, nPark: parkTrees.length };
   }, [data, built, heroes, models]);
 
   return (
@@ -288,8 +321,12 @@ const AvanInner: React.FC<{ data: AvanData; models: Set<string>; onSelect?: (id:
       <mesh geometry={groundGeo} material={grass} receiveShadow />
       <mesh geometry={built.roads.walk} material={mats.walk} receiveShadow />
       <mesh geometry={built.roads.foot} material={mats.foot} receiveShadow />
+      <mesh geometry={built.roads.courtAsphalt} material={mats.courtAsphalt} receiveShadow />
       <mesh geometry={built.roads.asphalt} material={mats.asphalt} receiveShadow />
+      <mesh geometry={built.roads.curbs} material={mats.curbs} receiveShadow />
       <mesh geometry={built.roads.marks} material={mats.marks} />
+      <mesh geometry={built.b.groundAO} material={mats.groundAO} renderOrder={2} />
+      <Inst geo={shrubGeo} mat={shrubMat} items={L.courtyardShrubs} />
       <mesh geometry={built.b.balc} material={mats.balc} castShadow receiveShadow />
       <mesh geometry={built.b.plain} material={mats.plain} castShadow receiveShadow />
       <mesh geometry={built.b.glass} material={mats.glass} castShadow receiveShadow />

@@ -206,6 +206,8 @@ export function heroPlacement(data: AvanData, i: number) {
 
 export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
   const balc = new Buf(), plain = new Buf(), roofs = new Buf(), glass = new Buf(), mosaic = new Buf(), modern = new Buf(), ribbon = new Buf();
+  const groundAO = new Buf();
+  groundAO.follow = 0.055;
   const cent = data.b.map(([, , f]) => { let x = 0, z = 0; const n = f.length / 2; for (let j = 0; j < n; j++) { x += f[j * 2]; z += f[j * 2 + 1]; } return [x / n, z / n]; });
   // photo references (lat/lon -> local metres, same projection as the python script)
   const ACHARYAN_32 = ll(40.21816, 44.562196);
@@ -230,13 +232,28 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
   const allBufs = [balc, plain, roofs, glass, mosaic, modern, ribbon];
   allBufs.forEach((b) => { b.sink = true; });
   data.b.forEach(([k, lv, flat, am], i) => {
-    if (hide.has(i)) return; // replaced by a Blender hero model
-    const base = minElevPoly(flat);                    // real terrain: building stands on its lowest corner
-    allBufs.forEach((b) => { b.dy = base; });
     const pts: number[][] = [];
     for (let j = 0; j < flat.length; j += 2) pts.push([flat[j], flat[j + 1]]);
     const n = pts.length;
     const A = area(pts);
+    const sgn = A > 0 ? 1 : -1;
+    // Soft Ground AO contact shadow skirt (2.6 m outward) around EVERY building (including hero GLBs)
+    if (n >= 3 && Math.abs(A) > 12) {
+      const aoW = lv >= 5 ? 3.2 : 2.1;
+      for (let j = 0; j < n; j++) {
+        const p = pts[j], q = pts[(j + 1) % n];
+        const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+        if (L < 0.2) continue;
+        const nx = (sgn * dz) / L, nz = (-sgn * dx) / L;
+        const pIn: V3 = [p[0], 0, p[1]], qIn: V3 = [q[0], 0, q[1]];
+        const pOut: V3 = [p[0] + nx * aoW, 0, p[1] + nz * aoW], qOut: V3 = [q[0] + nx * aoW, 0, q[1] + nz * aoW];
+        groundAO.tri(pIn, qIn, qOut, [0, 1, 0], [0, 0], [0, 1], [1, 1]);
+        groundAO.tri(pIn, qOut, pOut, [0, 1, 0], [0, 0], [1, 1], [1, 0]);
+      }
+    }
+    if (hide.has(i)) return; // replaced by a Blender hero model
+    const base = minElevPoly(flat);                    // real terrain: building stands on its lowest corner
+    allBufs.forEach((b) => { b.dy = base; });
     const amId = am >= 0 ? BUILDING_AMENITY[am] : undefined;
     const isGlass = glassSet.has(i);
     const isView = i === avanView, isAch = achRow.has(i);
@@ -247,7 +264,6 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
     const isGym = am === 4;
     const wbuf = isGym ? ribbon : isGlass ? glass : isView ? modern : k === 2 ? balc : plain;
     let acc = 0;
-    const sgn = A > 0 ? 1 : -1;
     for (let j = 0; j < n; j++) {
       const p = pts[j], q = pts[(j + 1) % n];
       const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
@@ -316,7 +332,7 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
       }
     }
   });
-  return { balc: balc.geometry(), plain: plain.geometry(), roofs: roofs.geometry(), glass: glass.geometry(), mosaic: mosaic.geometry(), modern: modern.geometry(), ribbon: ribbon.geometry() };
+  return { balc: balc.geometry(), plain: plain.geometry(), roofs: roofs.geometry(), glass: glass.geometry(), mosaic: mosaic.geometry(), modern: modern.geometry(), ribbon: ribbon.geometry(), groundAO: groundAO.geometry() };
 }
 
 // ───────────────────────── roads ─────────────────────────
@@ -358,17 +374,71 @@ function densify(flat: number[], step = 6) {
   }
   return out;
 }
+/** raised 3D concrete curbs along both sides of a road at distance `offset` from centreline */
+function curbRibbon(buf: Buf, flat: number[], offset: number, cw = 0.26, ch = 0.18) {
+  const n = flat.length / 2;
+  if (n < 2) return;
+  const nor: [number, number][] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dx = flat[i * 2 + 2] - flat[i * 2], dz = flat[i * 2 + 3] - flat[i * 2 + 1], L = Math.hypot(dx, dz) || 1;
+    nor.push([-dz / L, dx / L]);
+  }
+  const z2: [number, number] = [0, 0];
+  for (const side of [-1, 1]) {
+    const inBot: V3[] = [], outBot: V3[] = [], inTop: V3[] = [], outTop: V3[] = [];
+    for (let i = 0; i < n; i++) {
+      let mx: number, mz: number, sc = 1;
+      if (i === 0) [mx, mz] = nor[0];
+      else if (i === n - 1) [mx, mz] = nor[n - 2];
+      else {
+        mx = nor[i - 1][0] + nor[i][0]; mz = nor[i - 1][1] + nor[i][1];
+        const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l;
+        sc = Math.min(1.6, 1 / Math.max(0.55, mx * nor[i][0] + mz * nor[i][1]));
+      }
+      const x = flat[i * 2], z = flat[i * 2 + 1];
+      const o0 = offset * sc * side, o1 = (offset + cw) * sc * side;
+      inBot.push([x + mx * o0, 0.04, z + mz * o0]);
+      outBot.push([x + mx * o1, 0.04, z + mz * o1]);
+      inTop.push([x + mx * o0, 0.04 + ch, z + mz * o0]);
+      outTop.push([x + mx * o1, 0.04 + ch, z + mz * o1]);
+    }
+    for (let i = 0; i < n - 1; i++) {
+      // Top cap + inner vertical face (gives crisp 2GIS curb highlight & edge shadow)
+      buf.tri(inTop[i], outTop[i], outTop[i + 1], [0, 1, 0], z2, z2, z2);
+      buf.tri(inTop[i], outTop[i + 1], inTop[i + 1], [0, 1, 0], z2, z2, z2);
+      buf.tri(inBot[i], inTop[i], inTop[i + 1], [-nor[i][0] * side, 0, -nor[i][1] * side], z2, z2, z2);
+      buf.tri(inBot[i], inTop[i + 1], inBot[i + 1], [-nor[i][0] * side, 0, -nor[i][1] * side], z2, z2, z2);
+    }
+  }
+}
+
 export function buildRoads(data: AvanData) {
-  const asphalt = new Buf(), walk = new Buf(), marks = new Buf(), foot = new Buf();
-  [asphalt, walk, marks, foot].forEach((b) => { b.follow = 0.08; });
+  const asphalt = new Buf(), courtAsphalt = new Buf(), walk = new Buf(), marks = new Buf(), foot = new Buf(), curbs = new Buf();
+  [asphalt, courtAsphalt, walk, marks, foot, curbs].forEach((b) => { b.follow = 0.08; });
   for (const [c, w, flat0] of data.r) {
     const flat = densify(flat0);
-    if (c <= 4) ribbon(walk, flat, w + 4.4, 0.035, 2.2);
-    if (c <= 5) ribbon(asphalt, flat, w, 0.06 + (6 - c) * 0.004, 5);
-    else ribbon(foot, flat, 2.4, 0.05, 2.2);
-    if (c <= 2) ribbon(marks, flat, 0.18, 0.108, 4);
+    if (c <= 4) {
+      ribbon(walk, flat, w + 4.4, 0.035, 2.2);
+      ribbon(asphalt, flat, w, 0.065 + (6 - c) * 0.004, 5);
+      // Raised 2GIS concrete curbs separating lawn/sidewalk from carriageway
+      curbRibbon(curbs, flat, w / 2 + 2.1, 0.24, 0.16);
+      if (c <= 3) curbRibbon(curbs, flat, w / 2, 0.22, 0.14);
+    } else if (c === 5) {
+      // Courtyard access lanes: clean lighter 3D asphalt
+      ribbon(courtAsphalt, flat, w, 0.058, 4.2);
+    } else {
+      ribbon(foot, flat, 2.4, 0.05, 2.2);
+    }
+    if (c <= 2) ribbon(marks, flat, 0.22, 0.115, 4);
   }
-  return { asphalt: asphalt.geometry(), walk: walk.geometry(), marks: marks.geometry(), foot: foot.geometry() };
+  return {
+    asphalt: asphalt.geometry(),
+    courtAsphalt: courtAsphalt.geometry(),
+    walk: walk.geometry(),
+    marks: marks.geometry(),
+    foot: foot.geometry(),
+    curbs: curbs.geometry(),
+  };
 }
 
 /** big ground quad with world-planar UVs */

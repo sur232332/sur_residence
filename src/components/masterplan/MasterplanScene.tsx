@@ -7,6 +7,9 @@ import { AMENITIES, Amenity, AmenityId, MAP_HALF, OVERVIEW } from '@/config/avan
 import { AMENITY_ICONS } from '@/components/ui/AmenityBar';
 import { PostFX } from './PostFX';
 import { AvanWorld } from './AvanWorld';
+import { ReferenceOverlayMesh } from './ReferenceOverlayMesh';
+import { CourtyardEditorLayer } from './CourtyardEditorLayer';
+import { CustomPlacement, CustomPropType, OverlayState } from '@/config/editorTypes';
 
 export type MapCommand = { nonce: number } & (
   | { type: 'fly'; id: AmenityId }
@@ -242,11 +245,33 @@ interface Props {
   selectedId: AmenityId | null;
   command: MapCommand | null;
   onSelect: (id: AmenityId) => void;
+  overlay: OverlayState;
+  onPickOverlayWorldPoint: (pt: [number, number]) => void;
+  customItems: CustomPlacement[];
+  editorActive: boolean;
+  editorPropType: CustomPropType;
+  editorRotationDeg: number;
+  onPlaceCustomProp: (x: number, z: number) => void;
 }
 
-export const MasterplanScene: React.FC<Props> = ({ selectedId, command, onSelect }) => {
+export const MasterplanScene: React.FC<Props> = ({
+  selectedId,
+  command,
+  onSelect,
+  overlay,
+  onPickOverlayWorldPoint,
+  customItems,
+  editorActive,
+  editorPropType,
+  editorRotationDeg,
+  onPlaceCustomProp,
+}) => {
   const [ready, setReady] = useState(false);
-  const onReady = useCallback(() => setReady(true), []);
+  const [terrainVersion, setTerrainVersion] = useState(0);
+  const onReady = useCallback(() => {
+    setReady(true);
+    setTerrainVersion((v) => v + 1);
+  }, []);
   const onHero = useCallback((id: string) => onSelect(id as AmenityId), [onSelect]);
   const selected = AMENITIES.find((a) => a.id === selectedId) ?? null;
   const sunPos = useMemo(() => SUN.clone().multiplyScalar(1600).toArray() as [number, number, number], []);
@@ -281,6 +306,18 @@ export const MasterplanScene: React.FC<Props> = ({ selectedId, command, onSelect
       />
       <Horizon />
       <AvanWorld onReady={onReady} onSelect={onHero} />
+      <ReferenceOverlayMesh
+        overlay={overlay}
+        terrainVersion={terrainVersion}
+        onPickWorldPoint={onPickOverlayWorldPoint}
+      />
+      <CourtyardEditorLayer
+        items={customItems}
+        editorActive={editorActive}
+        activeType={editorPropType}
+        rotationDeg={editorRotationDeg}
+        onPlace={onPlaceCustomProp}
+      />
       {AMENITIES.map((a) => (
         <mesh
           key={a.id}
