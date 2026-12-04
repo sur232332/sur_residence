@@ -11,6 +11,7 @@ import { buildGeoPolysGeometry, GeoDistrictLabel, GeoHouseNumber, GeoStreetLabel
 import { generateCourtyardFill } from './courtyardFill';
 import { CAR_COL, CarFleet, CarSpec, Inst, Place, makePath } from './StreetProps';
 import { AMENITIES } from '@/config/avanAmenities';
+import { applyNearFar, closeupMaterials, DetailLODManager, lodDepthMaterial, setCloseupTwilight } from './closeup';
 
 const hash = (i: number, s = 0) => {
   let h = (i * 2654435761 + s * 40503) >>> 0;
@@ -319,11 +320,13 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; pois: MasterPoi[]; models
     const asph = asphaltTexture(), pav = paverTexture(), gl = glassTexture(), aoTex = groundAoTexture();
     const po = (f: number) => ({ polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -f });
     return {
-      balc: new THREE.MeshStandardMaterial({ map: fb.map, emissiveMap: fb.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0.45, vertexColors: true, roughness: 0.9 }),
-      plain: new THREE.MeshStandardMaterial({ map: fp.map, emissiveMap: fp.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0.45, vertexColors: true, roughness: 0.9 }),
+      // far LOD of the windowed facades (collapsed per building inside NEAR_R, where real recessed windows take over)
+      balc: applyNearFar(new THREE.MeshStandardMaterial({ map: fb.map, emissiveMap: fb.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0, vertexColors: true, roughness: 0.9 }), true),
+      plain: applyNearFar(new THREE.MeshStandardMaterial({ map: fp.map, emissiveMap: fp.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 0, vertexColors: true, roughness: 0.9 }), true),
+      farDepth: lodDepthMaterial(true),
       glass: new THREE.MeshPhysicalMaterial({ map: gl, vertexColors: true, roughness: 0.04, metalness: 0.92, envMapIntensity: 2.6, clearcoat: 1, clearcoatRoughness: 0.03 }),
       roof: new THREE.MeshStandardMaterial({ map: makeRoofTexture(), vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }),
-      plinth: new THREE.MeshStandardMaterial({ color: '#5d5b57', roughness: 0.94 }),
+      plinth: closeupMaterials().plinth,
       asphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#8d94a0', roughness: 0.92, ...po(2) }),
       courtAsphalt: new THREE.MeshStandardMaterial({ map: asph, color: '#aeb4be', roughness: 0.94, ...po(2) }),
       curbs: new THREE.MeshStandardMaterial({ color: '#e6e2d8', roughness: 0.82 }),
@@ -341,9 +344,16 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; pois: MasterPoi[]; models
   }, []);
 
   useEffect(() => {
-    mats.balc.emissiveIntensity = twilight ? 1.8 : 0.35;
-    mats.plain.emissiveIntensity = twilight ? 1.8 : 0.35;
+    // warm window light ONLY at twilight / night; daytime glass stays dark-blue reflective
+    mats.balc.emissiveIntensity = twilight ? 1.8 : 0;
+    mats.plain.emissiveIntensity = twilight ? 1.8 : 0;
+    setCloseupTwilight(twilight);
   }, [mats, twilight]);
+
+  // real recessed windows (< 190 m) + 1.5 m aprons / curbs / plinth AO (< 420 m), lazy 120 m chunks
+  const detailLod = useMemo(() => new DetailLODManager(built.b.detail, mats.groundAO), [built, mats]);
+  useEffect(() => () => detailLod.dispose(), [detailLod]);
+  useFrame(({ camera }) => detailLod.update(camera.position));
 
   const grass = useMemo(() => {
     const tex = loadConfiguredTexture('/textures/grass/diff.jpg', true, 1, 1, 8);
@@ -416,10 +426,11 @@ const AvanInner: React.FC<{ parsed: ParsedAvanGeoJSON; pois: MasterPoi[]; models
       <mesh geometry={built.roads.curbs} material={mats.curbs} receiveShadow />
       <mesh geometry={built.roads.marks} material={mats.marks} />
       <mesh geometry={built.b.groundAO} material={mats.groundAO} renderOrder={2} />
+      <primitive object={detailLod.group} />
       <Inst geo={shrubGeo} mat={shrubMat} items={L.courtyardShrubs} />
 
-      <mesh geometry={built.b.balc} material={mats.balc} castShadow receiveShadow />
-      <mesh geometry={built.b.plain} material={mats.plain} castShadow receiveShadow />
+      <mesh geometry={built.b.balc} material={mats.balc} customDepthMaterial={mats.farDepth} castShadow receiveShadow />
+      <mesh geometry={built.b.plain} material={mats.plain} customDepthMaterial={mats.farDepth} castShadow receiveShadow />
       <mesh geometry={built.b.glass} material={mats.glass} castShadow receiveShadow />
       <mesh geometry={built.b.ribbon} material={mats.ribbon} castShadow receiveShadow />
       <mesh geometry={built.b.mosaic} material={mats.mosaic} castShadow receiveShadow />

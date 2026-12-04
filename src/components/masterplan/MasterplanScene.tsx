@@ -146,6 +146,8 @@ const CameraRig: React.FC<{ command: MapCommand | null; shift: boolean }> = ({ c
   const vo = useRef(0);
   const controls = useRef<any>(null);
   const camera = useThree((s) => s.camera);
+  const scene = useThree((s) => s.scene);
+  const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
   const flight = useRef<Flight | null>(null);
   // portrait / phone screens need the camera further back to show the same area
@@ -154,6 +156,20 @@ const CameraRig: React.FC<{ command: MapCommand | null; shift: boolean }> = ({ c
 
   useEffect(() => {
     camera.position.copy(overviewPos());
+    // dev-only hook: reproducible close-up camera for before/after ArchViz screenshots
+    if (import.meta.env.DEV) {
+      (window as any).__avanCam = {
+        scene,
+        gl,
+        get: () => ({ p: camera.position.toArray(), t: controls.current?.target.toArray() }),
+        set: (p: number[], t: number[]) => {
+          flight.current = null;
+          camera.position.set(p[0], p[1], p[2]);
+          controls.current?.target.set(t[0], t[1], t[2]);
+          controls.current?.update();
+        },
+      };
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

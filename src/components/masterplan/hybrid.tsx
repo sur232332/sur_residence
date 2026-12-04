@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { CarSpec, samplePath } from './StreetProps';
 import { elev, maxElev, minElev } from './terrain';
+import { closeupMaterials } from './closeup';
 
 /**
  * Hybrid map: procedural OSM base + original Blender models from public/models/ (plain .glb, 1K PBR, NO Draco:
@@ -140,7 +141,7 @@ const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, plint
   useEffect(() => {
     emissiveMats.forEach((m) => {
       const isPorch = /porchled/i.test(m.name);
-      m.emissiveIntensity = isPorch ? (twilight ? 4.5 : 1.2) : (twilight ? 2.2 : 0.25);
+      m.emissiveIntensity = isPorch ? (twilight ? 4.5 : 0) : (twilight ? 2.2 : 0);
       m.needsUpdate = true;
     });
   }, [emissiveMats, twilight]);
@@ -150,7 +151,7 @@ const GLBInner: React.FC<GLBProps> = ({ url, position, rotationY = 0, fit, plint
       {plinth && plinth.h > 0.05 && (
         <mesh position={[0, -plinth.h / 2 + 0.05, 0]} castShadow receiveShadow>
           <boxGeometry args={[plinth.w * 0.995, plinth.h + 0.1, plinth.d * 0.995]} />
-          <meshStandardMaterial color="#5d5b57" roughness={0.94} />
+          <primitive object={closeupMaterials().plinth} attach="material" />
         </mesh>
       )}
       <primitive
@@ -476,7 +477,7 @@ const FittedInner: React.FC<{ url: string; places: FitPlace[]; twilight?: boolea
     });
     // Shared basalt plinth instances down to minElev - 2m so uphill blocks never sink and downhill blocks never float
     const plinthGeo = new THREE.BoxGeometry(1, 1, 1);
-    const plinthMat = new THREE.MeshStandardMaterial({ color: '#5d5b57', roughness: 0.94 });
+    const plinthMat = closeupMaterials().plinth; // porous basalt, world-projected 1K WebP PBR
     const plinthInst = new THREE.InstancedMesh(plinthGeo, plinthMat, places.length);
     places.forEach((p, i) => {
       const plTop = heights[i].maxH + 0.05;
@@ -495,7 +496,7 @@ const FittedInner: React.FC<{ url: string; places: FitPlace[]; twilight?: boolea
   useEffect(() => {
     emissiveMats.forEach((m) => {
       const isPorch = /porchled/i.test(m.name);
-      m.emissiveIntensity = isPorch ? (twilight ? 4.5 : 1.2) : (twilight ? 2.4 : 0.22);
+      m.emissiveIntensity = isPorch ? (twilight ? 4.5 : 0) : (twilight ? 2.4 : 0);
       m.needsUpdate = true;
     });
   }, [emissiveMats, twilight]);

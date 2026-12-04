@@ -23,22 +23,33 @@ class Buf {
   hasColor = false;
   /** terrain: constant base offset (buildings) or per-vertex ground following (roads) */
   dy = 0; follow = 0; sink = false;
-  tri(a: V3, b: V3, c: V3, want: V3, ua: [number, number], ub: [number, number], uc: [number, number], rgb?: [number, number, number]) {
+  /** per-building centre (aBld attribute) for the near/far window LOD switch in the vertex shader */
+  bld: number[] = []; curBld: V3 | null = null;
+  tri(a: V3, b: V3, c: V3, want: V3, ua: [number, number], ub: [number, number], uc: [number, number], rgb?: [number, number, number], rgbB?: [number, number, number], rgbC?: [number, number, number]) {
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
     let ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
     let nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     if (nx * want[0] + ny * want[1] + nz * want[2] < 0) {
-      [b, c] = [c, b]; [ub, uc] = [uc, ub]; nx = -nx; ny = -ny; nz = -nz;
+      [b, c] = [c, b]; [ub, uc] = [uc, ub]; [rgbB, rgbC] = [rgbC, rgbB]; nx = -nx; ny = -ny; nz = -nz;
     }
     const l = Math.hypot(nx, ny, nz);
     if (l < 1e-9) return;
     nx /= l; ny /= l; nz /= l;
+    const cols = [rgb, rgbB ?? rgb, rgbC ?? rgb];
+    let k = 0;
     for (const [v, u] of [[a, ua], [b, ub], [c, uc]] as [V3, [number, number]][]) {
       // sink: ground-level vertices of walls go 2 m into the slope, so a building never shows a gap downhill
       const y = (this.sink && v[1] < 0.01 ? -2 : v[1]) + (this.follow ? elev(v[0], v[2]) + this.follow : this.dy);
       this.pos.push(v[0], y, v[2]); this.nor.push(nx, ny, nz); this.uv.push(u[0], u[1]);
-      if (rgb) { this.col.push(rgb[0], rgb[1], rgb[2]); this.hasColor = true; }
+      const cc = cols[k++];
+      if (cc) { this.col.push(cc[0], cc[1], cc[2]); this.hasColor = true; }
+      if (this.curBld) this.bld.push(this.curBld[0], this.curBld[1], this.curBld[2]);
     }
+  }
+  /** quad a-b-c-d (counter-clockwise seen from `want`) with per-corner uv + colour */
+  q4(a: V3, b: V3, c: V3, d: V3, want: V3, ua: [number, number], ub: [number, number], uc: [number, number], ud: [number, number], ca: [number, number, number], cb = ca, cc = cb, cd = ca) {
+    this.tri(a, b, c, want, ua, ub, uc, ca, cb, cc);
+    this.tri(a, c, d, want, ua, uc, ud, ca, cc, cd);
   }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -46,6 +57,7 @@ class Buf {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     if (this.hasColor) g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.bld.length && this.bld.length === this.pos.length) g.setAttribute('aBld', new THREE.Float32BufferAttribute(this.bld, 3));
     g.computeBoundingSphere();
     return g;
   }
@@ -259,11 +271,197 @@ export function autoFaceNearestStreet(p: { x: number; z: number; ry: number }, r
   return dot < 0 ? p.ry + Math.PI : p.ry;
 }
 
+// ───────────────────────── close-up ArchViz detail (apron + recessed windows) ─────────────────────────
+export const APRON_W = 1.5, CURB_W = 0.12, CURB_H = 0.03, APRON_Y = 0.065;
+export const DETAIL_CHUNK = 120;
+const AO_IN: [number, number, number] = [0.5, 0.5, 0.52];
+export interface WallSpec { p: [number, number]; q: [number, number]; nx: number; nz: number; y0: number; y1: number; dy: number; col: [number, number, number]; s0: number; bld: V3; balc: boolean; seed: number }
+export interface DetailChunk { cx: number; cz: number; walls: WallSpec[]; foots: FootSpec[] }
+
+const TILE = 2.4; // tuff ashlar tile (m)
+const FRAME_RGB: [number, number, number] = [0.93, 0.925, 0.91];
+const SILL_RGB: [number, number, number] = [0.86, 0.83, 0.78];
+const mulC = (c: [number, number, number], k: number): [number, number, number] => [c[0] * k, c[1] * k, c[2] * k];
+
+/**
+ * Real recessed windows for one facade segment: wall pieces around each opening, 18 cm reveals (AO-darkened
+ * towards the glass), a 3D frame with mullion + transom, a protruding stone sill (+8 cm), storey string courses,
+ * and 1.2 m deep loggias on alternating bays of balcony blocks. Glass goes into its own buffer (interior atlas uv).
+ */
+function detailWall(wall: Buf, glass: Buf, w: WallSpec) {
+  const dx = w.q[0] - w.p[0], dz = w.q[1] - w.p[1], L = Math.hypot(dx, dz);
+  if (L < 0.05) return;
+  const tx = dx / L, tz = dz / L, nx = w.nx, nz = w.nz;
+  const P = (s: number, y: number, d: number): V3 => [w.p[0] + tx * s - nx * d, y, w.p[1] + tz * s - nz * d];
+  const UV = (s: number, y: number): [number, number] => [(w.s0 + s) / TILE, y / TILE];
+  const out: V3 = [nx, 0, nz], inn: V3 = [-nx, 0, -nz], alongP: V3 = [tx, 0, tz], alongN: V3 = [-tx, 0, -tz];
+  const col = w.col;
+  const rect = (sA: number, sB: number, yA: number, yB: number, d = 0, c = col) => {
+    if (sB - sA < 1e-3 || yB - yA < 1e-3) return;
+    wall.q4(P(sA, yA, d), P(sB, yA, d), P(sB, yB, d), P(sA, yB, d), out, UV(sA, yA), UV(sB, yA), UV(sB, yB), UV(sA, yB), c);
+  };
+  const flatUV: [number, number] = [0.125, 0.0625];
+  const box = (sA: number, sB: number, yA: number, yB: number, dA: number, dB: number, c: [number, number, number], faces: { front?: boolean; top?: boolean; bottom?: boolean; ends?: boolean; inner?: boolean }) => {
+    // dA = outer (smaller depth), dB = inner
+    if (faces.front) wall.q4(P(sA, yA, dA), P(sB, yA, dA), P(sB, yB, dA), P(sA, yB, dA), out, UV(sA, yA), UV(sB, yA), UV(sB, yB), UV(sA, yB), c);
+    if (faces.top) wall.q4(P(sA, yB, dA), P(sB, yB, dA), P(sB, yB, dB), P(sA, yB, dB), [0, 1, 0], UV(sA, dA), UV(sB, dA), UV(sB, dB), UV(sA, dB), c);
+    if (faces.bottom) wall.q4(P(sA, yA, dA), P(sB, yA, dA), P(sB, yA, dB), P(sA, yA, dB), [0, -1, 0], UV(sA, dA), UV(sB, dA), UV(sB, dB), UV(sA, dB), mulC(c, 0.8));
+    if (faces.ends) {
+      wall.q4(P(sA, yA, dA), P(sA, yB, dA), P(sA, yB, dB), P(sA, yA, dB), alongN, flatUV, flatUV, flatUV, flatUV, mulC(c, 0.9));
+      wall.q4(P(sB, yA, dA), P(sB, yB, dA), P(sB, yB, dB), P(sB, yA, dB), alongP, flatUV, flatUV, flatUV, flatUV, mulC(c, 0.9));
+    }
+  };
+  const H = w.y1 - w.y0;
+  if (L < 2.2 || H < 2.6) { rect(0, L, w.y0, w.y1); return; }
+  const nS = Math.max(1, Math.floor((H + 0.25) / 3));
+  const sh = Math.min(3, H / nS);
+  const nb = Math.max(1, Math.floor(L / 3.2)), bw = L / nb;
+  rect(0, L, w.y0 + nS * sh, w.y1);
+  for (let k = 0; k < nS; k++) {
+    const yb = w.y0 + k * sh, yt = yb + sh, f = sh / 3;
+    // storey string course (protrudes 4 cm)
+    if (k > 0) box(0, L, yb - 0.07, yb + 0.07, -0.04, 0, mulC(col, 1.04), { front: true, top: true, bottom: true });
+    for (let b = 0; b < nb; b++) {
+      const sA = b * bw, sB = sA + bw;
+      const loggia = w.balc && k > 0 && b % 2 === 1 && bw > 2.6;
+      const ww = loggia ? Math.min(1.9, bw - 0.9) : Math.min(1.45, bw - 0.8);
+      const a = sA + (bw - ww) / 2, e = a + ww;
+      const oy0 = yb + (loggia ? 1.0 : 0.9) * f, oy1 = yb + (loggia ? 2.6 : 2.45) * f;
+      const d = loggia ? 1.2 : 0.18;
+      const ry0 = loggia ? yb + 0.12 : oy0; // loggia floor sits behind a solid parapet
+      rect(sA, a, yb, yt); rect(e, sB, yb, yt); rect(a, e, yb, oy0); rect(a, e, oy1, yt);
+      if (loggia) {
+        // parapet back face + top coping, loggia floor
+        wall.q4(P(a, ry0, 0.12), P(e, ry0, 0.12), P(e, oy0, 0.12), P(a, oy0, 0.12), inn, UV(a, ry0), UV(e, ry0), UV(e, oy0), UV(a, oy0), mulC(col, 0.7));
+        box(a - 0.03, e + 0.03, oy0, oy0 + 0.05, -0.03, 0.12, SILL_RGB, { front: true, top: true });
+        wall.q4(P(a, ry0, 0.12), P(e, ry0, 0.12), P(e, ry0, d), P(a, ry0, d), [0, 1, 0], UV(a, 0.12), UV(e, 0.12), UV(e, d), UV(a, d), mulC(col, 0.55));
+      } else {
+        // reveal bottom (inner sill) + protruding stone sill
+        wall.q4(P(a, oy0, 0), P(e, oy0, 0), P(e, oy0, d), P(a, oy0, d), [0, 1, 0], UV(a, 0), UV(e, 0), UV(e, d), UV(a, d), SILL_RGB, SILL_RGB, mulC(SILL_RGB, 0.7), mulC(SILL_RGB, 0.7));
+        box(a - 0.07, e + 0.07, oy0 - 0.06, oy0, -0.08, 0, SILL_RGB, { front: true, top: true, bottom: true, ends: true });
+      }
+      const jy0 = loggia ? oy0 : ry0, jd0 = 0;
+      // jambs: from the facade plane to the glass, darkening towards the glass (baked contact AO)
+      const cO = mulC(col, 0.92), cI = mulC(col, loggia ? 0.45 : 0.6);
+      wall.q4(P(a, jy0, jd0), P(a, jy0, d), P(a, oy1, d), P(a, oy1, jd0), alongP, UV(jd0, jy0), UV(d, jy0), UV(d, oy1), UV(jd0, oy1), cO, cI, cI, cO);
+      if (loggia) wall.q4(P(a, ry0, 0.12), P(a, ry0, d), P(a, oy0, d), P(a, oy0, 0.12), alongP, UV(0.12, ry0), UV(d, ry0), UV(d, oy0), UV(0.12, oy0), cO, cI, cI, cO);
+      wall.q4(P(e, jy0, jd0), P(e, jy0, d), P(e, oy1, d), P(e, oy1, jd0), alongN, UV(jd0, jy0), UV(d, jy0), UV(d, oy1), UV(jd0, oy1), cO, cI, cI, cO);
+      if (loggia) wall.q4(P(e, ry0, 0.12), P(e, ry0, d), P(e, oy0, d), P(e, oy0, 0.12), alongN, UV(0.12, ry0), UV(d, ry0), UV(d, oy0), UV(0.12, oy0), cO, cI, cI, cO);
+      // head / soffit (darkest: it never sees the sky)
+      const sO = mulC(col, 0.75), sI = mulC(col, 0.4);
+      wall.q4(P(a, oy1, 0), P(e, oy1, 0), P(e, oy1, d), P(a, oy1, d), [0, -1, 0], UV(a, 0), UV(e, 0), UV(e, d), UV(a, d), sO, sO, sI, sI);
+      // glass with an interior-depth atlas cell (curtain / blinds / room / half curtain)
+      const cell = Math.floor(hash(w.seed * 31 + k * 7 + b, 77) * 4);
+      const cu = (cell % 2) * 0.5, cv = cell < 2 ? 0.5 : 0;
+      const gy0 = ry0, gd = d - 0.01;
+      const g = (s: number, y: number): [number, number] => [cu + 0.02 + ((s - a) / ww) * 0.46, cv + 0.02 + ((y - gy0) / (oy1 - gy0)) * 0.46];
+      glass.q4(P(a, gy0, gd), P(e, gy0, gd), P(e, oy1, gd), P(a, oy1, gd), out, g(a, gy0), g(e, gy0), g(e, oy1), g(a, oy1), [1, 1, 1]);
+      // frame ring (6.5 cm) standing 5 cm proud of the glass + mullion & transom
+      const fw = 0.065, fd = d - 0.06;
+      const fr = (sA2: number, sB2: number, yA: number, yB: number, dd: number) =>
+        wall.q4(P(sA2, yA, dd), P(sB2, yA, dd), P(sB2, yB, dd), P(sA2, yB, dd), out, flatUV, flatUV, flatUV, flatUV, FRAME_RGB);
+      fr(a, a + fw, gy0, oy1, fd); fr(e - fw, e, gy0, oy1, fd);
+      fr(a + fw, e - fw, oy1 - fw, oy1, fd); fr(a + fw, e - fw, gy0, gy0 + fw, fd);
+      const fi = mulC(FRAME_RGB, 0.75);
+      wall.q4(P(a + fw, gy0, fd), P(a + fw, oy1, fd), P(a + fw, oy1, gd), P(a + fw, gy0, gd), alongP, flatUV, flatUV, flatUV, flatUV, fi);
+      wall.q4(P(e - fw, gy0, fd), P(e - fw, oy1, fd), P(e - fw, oy1, gd), P(e - fw, gy0, gd), alongN, flatUV, flatUV, flatUV, flatUV, fi);
+      wall.q4(P(a, oy1 - fw, fd), P(e, oy1 - fw, fd), P(e, oy1 - fw, gd), P(a, oy1 - fw, gd), [0, -1, 0], flatUV, flatUV, flatUV, flatUV, mulC(FRAME_RGB, 0.6));
+      wall.q4(P(a, gy0 + fw, fd), P(e, gy0 + fw, fd), P(e, gy0 + fw, gd), P(a, gy0 + fw, gd), [0, 1, 0], flatUV, flatUV, flatUV, flatUV, FRAME_RGB);
+      const ty = oy1 - Math.min(0.55, (oy1 - gy0) * 0.3), mid = (a + e) / 2;
+      fr(a + fw, e - fw, ty - 0.025, ty + 0.025, fd + 0.01);
+      wall.q4(P(a + fw, ty - 0.025, fd + 0.01), P(e - fw, ty - 0.025, fd + 0.01), P(e - fw, ty - 0.025, gd), P(a + fw, ty - 0.025, gd), [0, -1, 0], flatUV, flatUV, flatUV, flatUV, fi);
+      fr(mid - 0.025, mid + 0.025, gy0 + fw, ty - 0.025, fd + 0.01);
+      wall.q4(P(mid + 0.025, gy0 + fw, fd + 0.01), P(mid + 0.025, ty, fd + 0.01), P(mid + 0.025, ty, gd), P(mid + 0.025, gy0 + fw, gd), alongP, flatUV, flatUV, flatUV, flatUV, fi);
+      if (loggia) {
+        // slim metal handrail on the parapet
+        box(a, e, oy0 + 0.9 * f - 0.02, oy0 + 0.9 * f + 0.02, 0.0, 0.04, [0.32, 0.34, 0.36], { front: true, top: true, bottom: true });
+        for (const s of [a + 0.04, e - 0.08]) box(s, s + 0.04, oy0 + 0.05, oy0 + 0.9 * f, 0.0, 0.04, [0.32, 0.34, 0.36], { front: true, ends: true });
+      }
+    }
+  }
+}
+
+/** build one 120 m chunk of recessed-window facades (called lazily by the near-camera LOD manager) */
+export function buildDetailChunk(c: DetailChunk) {
+  const wall = new Buf(), glass = new Buf();
+  for (const w of c.walls) {
+    wall.dy = glass.dy = w.dy;
+    wall.curBld = glass.curBld = w.bld;
+    detailWall(wall, glass, w);
+  }
+  return { wall: wall.geometry(), glass: glass.geometry() };
+}
+
+/** build one chunk of 1.5 m aprons + curbs + plinth AO bands (lazy, wider radius than the windows) */
+export function buildApronChunk(c: DetailChunk) {
+  // 1.5 m concrete apron (otmostka) + small curb around every footprint, AO gradients at the plinth / apron joint
+  const apron = new Buf(), curb = new Buf(), plinthAO = new Buf();
+  apron.follow = curb.follow = plinthAO.follow = 1e-4; // y offsets are written into the vertices
+  c.foots.forEach((f) => footRing(f, { apron, curb, plinthAO }));
+  return { apron: apron.geometry(), curb: curb.geometry(), plinthAO: plinthAO.geometry() };
+}
+
+export interface FootSpec { pts: number[][]; sgn: number; lv: number; seed: number; plinthAO: boolean; y: number }
+/** 1.5 m concrete apron + small curb (+ AO band on the plinth, + lawn AO skirt) around one footprint */
+function footRing(f: FootSpec, out: { apron?: Buf; curb?: Buf; plinthAO?: Buf; groundAO?: Buf }) {
+  const { pts, sgn, lv, seed } = f, n = pts.length;
+  const { apron, curb, plinthAO, groundAO } = out;
+    // mitred outward offset directions per corner
+    const en: [number, number][] = [];
+    for (let j = 0; j < n; j++) {
+      const p = pts[j], q = pts[(j + 1) % n];
+      const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1;
+      en.push([(sgn * dz) / L, (-sgn * dx) / L]);
+    }
+    const miter = pts.map((_, j) => {
+      const a = en[(j + n - 1) % n], b = en[j];
+      let mx = a[0] + b[0], mz = a[1] + b[1];
+      const l = Math.hypot(mx, mz);
+      if (l < 1e-6) return b;
+      mx /= l; mz /= l;
+      const sc = Math.min(2.5, 1 / Math.max(0.4, mx * b[0] + mz * b[1]));
+      return [mx * sc, mz * sc] as [number, number];
+    });
+    const off = (j: number, w: number): [number, number] => [pts[j][0] + miter[j][0] * w, pts[j][1] + miter[j][1] * w];
+    const ay = APRON_Y + hash(seed, 9) * 0.004, cy = APRON_Y + CURB_H, aoW = lv >= 5 ? 2.6 : 1.7;
+    const rIn = APRON_W, rOut = APRON_W + CURB_W;
+    const ac: [number, number, number] = [1, 1, 1];
+    let acc = 0;
+    for (let j = 0; j < n; j++) {
+      const j2 = (j + 1) % n;
+      const L = Math.hypot(pts[j2][0] - pts[j][0], pts[j2][1] - pts[j][1]);
+      if (L < 0.05) continue;
+      const steps = Math.max(1, Math.ceil(L / 4)); // hug the DEM (4 m is enough for the smooth Avan slope)
+      for (let k = 0; apron && k < steps; k++) {
+        const t0 = k / steps, t1 = (k + 1) / steps;
+        const lerp = (w: number, t: number): [number, number] => { const a = off(j, w), b = off(j2, w); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+        const P3 = (w: number, t: number, y: number): V3 => { const v = lerp(w, t); return [v[0], y, v[1]]; };
+        const u0 = (acc + L * t0) / 2.4, u1 = (acc + L * t1) / 2.4;
+        const nrm: V3 = [en[j][0], 0, en[j][1]], inw: V3 = [-en[j][0], 0, -en[j][1]];
+        // apron slab (u along the wall -> expansion joints every 1.2 m); contact AO at the plinth joint is baked
+        // into the vertex colours of an inner 0.7 m strip (no extra transparent layer)
+        apron!.q4(P3(0, t0, ay), P3(0, t1, ay), P3(0.7, t1, ay), P3(0.7, t0, ay), [0, 1, 0], [u0, 0], [u1, 0], [u1, 0.7 / 2.4], [u0, 0.7 / 2.4], AO_IN, AO_IN, ac, ac);
+        apron!.q4(P3(0.7, t0, ay), P3(0.7, t1, ay), P3(rIn, t1, ay), P3(rIn, t0, ay), [0, 1, 0], [u0, 0.7 / 2.4], [u1, 0.7 / 2.4], [u1, rIn / 2.4], [u0, rIn / 2.4], ac);
+        // curb: inner face, top, outer face (outer face sinks 6 cm into the lawn)
+        curb?.q4(P3(rIn, t0, ay), P3(rIn, t1, ay), P3(rIn, t1, cy), P3(rIn, t0, cy), inw, [u0, 0], [u1, 0], [u1, 0.05], [u0, 0.05], ac);
+        curb?.q4(P3(rIn, t0, cy), P3(rIn, t1, cy), P3(rOut, t1, cy), P3(rOut, t0, cy), [0, 1, 0], [u0, 0.6], [u1, 0.6], [u1, 0.65], [u0, 0.65], ac);
+        curb?.q4(P3(rOut, t0, cy), P3(rOut, t1, cy), P3(rOut, t1, -0.06), P3(rOut, t0, -0.06), nrm, [u0, 0.3], [u1, 0.3], [u1, 0.36], [u0, 0.36], ac);
+        // vertical AO band on the basalt plinth face just above the apron (procedural buildings only; GLB heroes carry their own box plinth)
+        if (plinthAO && f.plinthAO) plinthAO.q4(P3(-0.012, t0, ay), P3(-0.012, t1, ay), P3(-0.012, t1, ay + 0.55), P3(-0.012, t0, ay + 0.55), nrm, [0, 0], [0, 1], [1, 1], [1, 0], ac);
+      }
+      // soft lawn AO just outside the curb (one quad per edge, like before)
+      const g0 = off(j, rOut), g1 = off(j2, rOut), h0 = off(j, rOut + aoW), h1 = off(j2, rOut + aoW);
+      groundAO?.q4([g0[0], 0, g0[1]], [g1[0], 0, g1[1]], [h1[0], 0, h1[1]], [h0[0], 0, h0[1]], [0, 1, 0], [0.25, 0], [0.25, 1], [1, 1], [1, 0], ac);
+      acc += L;
+    }
+  }
+
 export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
   const balc = new Buf(), plain = new Buf(), roofs = new Buf(), glass = new Buf(), mosaic = new Buf(), modern = new Buf(), ribbon = new Buf();
   const plinth = new Buf();
   const groundAO = new Buf();
   groundAO.follow = 0.055;
+  const detail = new Map<string, DetailChunk>();
   const cent = data.b.map(([, , f]) => { let x = 0, z = 0; const n = f.length / 2; for (let j = 0; j < n; j++) { x += f[j * 2]; z += f[j * 2 + 1]; } return [x / n, z / n]; });
   // photo references (lat/lon -> local metres, same projection as the python script)
   const ACHARYAN_32 = ll(40.21816, 44.562196);
@@ -279,7 +477,12 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
     if (am === 0) glassSet.add(i);
     else if (k === 2 && lv >= 10 && gcount < 2 && i !== avanView && !achRow.has(i) && hash(i, 3) < 0.5) { glassSet.add(i); gcount++; }
   });
+  let curChunk: DetailChunk | null = null, curBldC: V3 = [0, 0, 0], curSeed = 0;
   const quad = (buf: Buf, p: number[], q: number[], y0: number, y1: number, nx: number, nz: number, ua: number, ub: number, rgb: [number, number, number]) => {
+    // windowed facades also get a real recessed-window version (built lazily near the camera)
+    if (curChunk && (buf === plain || buf === balc)) {
+      curChunk.walls.push({ p: [p[0], p[1]], q: [q[0], q[1]], nx, nz, y0, y1, dy: buf.dy, col: rgb, s0: ua * 6.8, bld: curBldC, balc: buf === balc, seed: curSeed++ });
+    }
     const p0: V3 = [p[0], y0, p[1]], q0: V3 = [q[0], y0, q[1]], q1: V3 = [q[0], y1, q[1]], p1: V3 = [p[0], y1, p[1]];
     const v0 = y0 / 6.0, v1 = y1 / 6.0;
     buf.tri(p0, q0, q1, [nx, 0, nz], [ua, v0], [ub, v0], [ub, v1], rgb);
@@ -293,19 +496,13 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
     const n = pts.length;
     const A = area(pts);
     const sgn = A > 0 ? 1 : -1;
-    // Soft Ground AO contact shadow skirt (2.6 m outward) around EVERY building (including hero GLBs)
+    const ck = `${Math.floor(cent[i][0] / DETAIL_CHUNK)},${Math.floor(cent[i][1] / DETAIL_CHUNK)}`;
+    let chunk = detail.get(ck);
+    if (!chunk) { chunk = { cx: (Math.floor(cent[i][0] / DETAIL_CHUNK) + 0.5) * DETAIL_CHUNK, cz: (Math.floor(cent[i][1] / DETAIL_CHUNK) + 0.5) * DETAIL_CHUNK, walls: [], foots: [] }; detail.set(ck, chunk); }
     if (n >= 3 && Math.abs(A) > 12) {
-      const aoW = lv >= 5 ? 3.2 : 2.1;
-      for (let j = 0; j < n; j++) {
-        const p = pts[j], q = pts[(j + 1) % n];
-        const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
-        if (L < 0.2) continue;
-        const nx = (sgn * dz) / L, nz = (-sgn * dx) / L;
-        const pIn: V3 = [p[0], 0, p[1]], qIn: V3 = [q[0], 0, q[1]];
-        const pOut: V3 = [p[0] + nx * aoW, 0, p[1] + nz * aoW], qOut: V3 = [q[0] + nx * aoW, 0, q[1] + nz * aoW];
-        groundAO.tri(pIn, qIn, qOut, [0, 1, 0], [0, 0], [0, 1], [1, 1]);
-        groundAO.tri(pIn, qOut, pOut, [0, 1, 0], [0, 0], [1, 1], [1, 0]);
-      }
+      const foot: FootSpec = { pts, sgn, lv, seed: i, plinthAO: !hide.has(i), y: elev(cent[i][0], cent[i][1]) };
+      footRing(foot, { groundAO }); // cheap per-edge lawn AO stays global
+      chunk.foots.push(foot); // apron + curb + plinth AO are built lazily near the camera
     }
     if (hide.has(i)) return; // replaced by a Blender hero model
     // Sit building base cleanly above the highest terrain/asphalt point (+0.14m), with a solid basalt plinth down to minElev - 2m
@@ -322,14 +519,18 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
       plinth.tri(p0, q0, q1, [nx, 0, nz], [0, 0], [L / 4, 0], [L / 4, (plTop - plBot) / 4]);
       plinth.tri(p0, q1, p1, [nx, 0, nz], [0, 0], [L / 4, (plTop - plBot) / 4], [0, (plTop - plBot) / 4]);
     }
+    curChunk = null;
     const amId = am >= 0 ? BUILDING_AMENITY[am] : undefined;
     const isGlass = glassSet.has(i);
     const isView = i === avanView, isAch = achRow.has(i);
     const h = (isView ? AVAN_VIEW_FLOORS : Math.max(1, lv)) * 3.0 + (isGlass ? 2 : 0.2);
     const r0 = hash(i, 1);
     const tint = 0.94 + hash(i, 2) * 0.12;
+    const bldC: V3 = [cent[i][0], maxH + h / 2, cent[i][1]];
+    balc.curBld = plain.curBld = bldC;
     const col = rgbOf(am === 4 ? '#ecebe6' : isGlass ? '#6f8aa0' : isAch ? pick(BROWN_TUFF, r0) : wallColor(k, r0, amId), tint);
     const isGym = am === 4;
+    curChunk = chunk; curBldC = bldC; curSeed = i * 97;
     const wbuf = isGym ? ribbon : isGlass ? glass : isView ? modern : k === 2 ? balc : plain;
     let acc = 0;
     for (let j = 0; j < n; j++) {
@@ -402,7 +603,9 @@ export function buildBuildings(data: AvanData, hide: Set<number> = new Set()) {
       }
     }
   });
-  return { balc: balc.geometry(), plain: plain.geometry(), roofs: roofs.geometry(), glass: glass.geometry(), mosaic: mosaic.geometry(), modern: modern.geometry(), ribbon: ribbon.geometry(), plinth: plinth.geometry(), groundAO: groundAO.geometry() };
+  return { balc: balc.geometry(), plain: plain.geometry(), roofs: roofs.geometry(), glass: glass.geometry(), mosaic: mosaic.geometry(), modern: modern.geometry(), ribbon: ribbon.geometry(), plinth: plinth.geometry(), groundAO: groundAO.geometry(),
+    detail: [...detail.values()].filter((c) => c.walls.length > 0 || c.foots.length > 0),
+  };
 }
 
 // ───────────────────────── roads ─────────────────────────
@@ -556,19 +759,20 @@ export function makeFacadeTexture(balcony: boolean): { map: THREE.CanvasTexture;
     const wx = ox + (balcony ? 14 : 30), wy = oy + 22, ww = balcony ? 52 : 68, wh = 66;
     g.fillStyle = '#eee9de'; g.fillRect(wx - 4, wy - 4, ww + 8, wh + 8); // frame
     const gr = g.createLinearGradient(wx, wy, wx + ww, wy + wh);
-    if (st === 1) { gr.addColorStop(0, '#ffe2ae'); gr.addColorStop(1, '#f3b867'); }
-    else if (st === 2) { gr.addColorStop(0, '#d8c9a8'); gr.addColorStop(1, '#a89774'); }
+    // daylight albedo never shows painted yellow: lit rooms only glow through the emissive map at twilight
+    if (st === 1) { gr.addColorStop(0, '#8ea7bb'); gr.addColorStop(0.5, '#43586c'); gr.addColorStop(1, '#2a3646'); }
+    else if (st === 2) { gr.addColorStop(0, '#9ea3a6'); gr.addColorStop(1, '#5d6266'); }
     else { gr.addColorStop(0, '#9dbbd2'); gr.addColorStop(0.45, '#4b657e'); gr.addColorStop(1, '#25354a'); }
     g.fillStyle = gr; g.fillRect(wx, wy, ww, wh);
     if (st === 0) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww * 0.5, wy); g.lineTo(wx + ww * 0.75, wy); g.lineTo(wx + ww * 0.25, wy + wh); g.fill(); }
-    if (st === 2) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(wx, wy, ww, wh * 0.45); }
+    if (st === 2) { g.fillStyle = 'rgba(225,225,220,0.35)'; g.fillRect(wx, wy, ww, wh * 0.45); }
     g.fillStyle = '#eee9de'; g.fillRect(wx + ww / 2 - 1.5, wy, 3, wh); g.fillRect(wx, wy + wh * 0.35, ww, 2.5); // mullions
     g.fillStyle = '#c7bfb0'; g.fillRect(wx - 6, wy + wh + 4, ww + 12, 5); // sill
     if (st === 1 || st === 2) { e.fillStyle = st === 1 ? '#ffb45a' : '#b9833d'; e.fillRect(wx, wy, ww, wh); }
     if (balcony) { // open balcony with deep shadow, slab and railing
       const bx = ox + 78, bw = 44;
       g.fillStyle = '#2d3640'; g.fillRect(bx, oy + 20, bw, 66);
-      g.fillStyle = st === 1 ? '#6b5b40' : '#3b4650'; g.fillRect(bx + 6, oy + 28, bw - 12, 52);
+      g.fillStyle = '#3b4650'; g.fillRect(bx + 6, oy + 28, bw - 12, 52);
       g.fillStyle = '#ece6da'; g.fillRect(bx - 3, oy + 86, bw + 6, 7); // slab
       g.fillStyle = 'rgba(40,40,40,0.35)'; g.fillRect(bx - 3, oy + 93, bw + 6, 3);
       g.fillStyle = '#8a9298';
