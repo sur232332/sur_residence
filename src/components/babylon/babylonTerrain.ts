@@ -21,24 +21,43 @@ interface Grid {
 
 let G: Grid | null = null;
 
-export const ORIGIN_LAT = 40.218;
-export const ORIGIN_LON = 44.571;
-export const METERS_PER_DEG_LAT = 111132.95;
-export const METERS_PER_DEG_LON = 111319.49 * Math.cos((ORIGIN_LAT * Math.PI) / 180);
+// Exact Blosm (blender-osm) Transverse Mercator projection centered at Marshal Babajanyan 18/13
+export const ORIGIN_LAT = 40.22022;
+export const ORIGIN_LON = 44.57750;
+const EARTH_RADIUS = 6378137.0;
+const ORIGIN_LAT_RAD = (ORIGIN_LAT * Math.PI) / 180;
 
-/** Exact Babylon.js Left-Handed projection: +X = East, +Z = North */
+// Legacy DEM origin (avan_dem.json was built around 40.218, 44.571 with z_dem = -North)
+const DEM_ORIGIN_LAT = 40.218;
+const DEM_ORIGIN_LON = 44.571;
+const DEM_COS = Math.cos((DEM_ORIGIN_LAT * Math.PI) / 180);
+const DEM_OFF_X = (ORIGIN_LON - DEM_ORIGIN_LON) * 111319.49 * DEM_COS;
+const DEM_OFF_Z = -(ORIGIN_LAT - DEM_ORIGIN_LAT) * 111132.95;
+
+/** Exact Blosm Transverse Mercator -> Babylon.js Left-Handed (+X = East, +Z = North) */
 export function lonLatToBabylonXZ(lon: number, lat: number): [number, number] {
-  return [
-    (lon - ORIGIN_LON) * METERS_PER_DEG_LON,
-    (lat - ORIGIN_LAT) * METERS_PER_DEG_LAT,
-  ];
+  const latR = (lat * Math.PI) / 180;
+  const dLon = ((lon - ORIGIN_LON) * Math.PI) / 180;
+  const B = Math.sin(dLon) * Math.cos(latR);
+  const x = 0.5 * EARTH_RADIUS * Math.log((1 + B) / (1 - B));
+  const z = EARTH_RADIUS * (Math.atan(Math.tan(latR) / Math.cos(dLon)) - ORIGIN_LAT_RAD);
+  return [x, z];
 }
 
 export function babylonXZToLonLat(x: number, z: number): [number, number] {
+  const latR = ORIGIN_LAT_RAD + z / EARTH_RADIUS;
+  const dLon = Math.atan(Math.sinh(x / EARTH_RADIUS) / Math.cos(latR));
   return [
-    ORIGIN_LON + x / METERS_PER_DEG_LON,
-    ORIGIN_LAT + z / METERS_PER_DEG_LAT,
+    ORIGIN_LON + (dLon * 180) / Math.PI,
+    (Math.asin(Math.sin(latR) / Math.cosh(x / EARTH_RADIUS)) * 180) / Math.PI,
   ];
+}
+
+/** Convert legacy Three.js amenity (x, z_three relative to 40.218, 44.571) into exact Blosm Transverse Mercator (x, z_bab) */
+export function legacyThreeXZToBlosmXZ(xOld: number, zOld: number): [number, number] {
+  const lon = DEM_ORIGIN_LON + xOld / (111319.49 * DEM_COS);
+  const lat = DEM_ORIGIN_LAT - zOld / 111132.95;
+  return lonLatToBabylonXZ(lon, lat);
 }
 
 export interface FlatZone {
@@ -71,11 +90,12 @@ export async function loadBabylonTerrain(url = '/data/avan_dem.json'): Promise<v
 
 export const terrainReady = () => !!G;
 
-/** Sample raw DEM grid using Babylon (x = East, z = North) -> DEM (x, z_dem = -z) */
+/** Sample raw DEM grid using Blosm Transverse Mercator (x = East, z = North) -> DEM (dx, dz_dem) */
 function sampleGrid(x: number, zBab: number, H: Float32Array): number {
   const g = G!;
-  const zDem = -zBab;
-  let fx = (x - g.x0) / g.step;
+  const dx = x + DEM_OFF_X;
+  const zDem = -zBab + DEM_OFF_Z;
+  let fx = (dx - g.x0) / g.step;
   let fz = (zDem - g.z0) / g.step;
   fx = Math.min(g.nx - 1.0001, Math.max(0, fx));
   fz = Math.min(g.nz - 1.0001, Math.max(0, fz));
@@ -165,15 +185,16 @@ export function applyFlatZones(zones: FlatZone[]): void {
     }
     zn.h = target;
     const R = Math.hypot(zn.hx, zn.hz) + m + g.step;
-    const zDemCenter = -zn.z;
-    const i0 = Math.max(0, Math.floor((zn.x - R - g.x0) / g.step));
-    const i1 = Math.min(g.nx - 1, Math.ceil((zn.x + R - g.x0) / g.step));
+    const xDemCenter = zn.x + DEM_OFF_X;
+    const zDemCenter = -zn.z + DEM_OFF_Z;
+    const i0 = Math.max(0, Math.floor((xDemCenter - R - g.x0) / g.step));
+    const i1 = Math.min(g.nx - 1, Math.ceil((xDemCenter + R - g.x0) / g.step));
     const j0 = Math.max(0, Math.floor((zDemCenter - R - g.z0) / g.step));
     const j1 = Math.min(g.nz - 1, Math.ceil((zDemCenter + R - g.z0) / g.step));
     for (let j = j0; j <= j1; j++) {
-      const zBab = -(g.z0 + j * g.step);
+      const zBab = -(g.z0 + j * g.step - DEM_OFF_Z);
       for (let i = i0; i <= i1; i++) {
-        const dx = g.x0 + i * g.step - zn.x;
+        const dx = (g.x0 + i * g.step - DEM_OFF_X) - zn.x;
         const dz = zBab - zn.z;
         const lx = dx * c - dz * s;
         const lz = dx * s + dz * c;
@@ -210,17 +231,18 @@ export function buildBabylonTerrainMesh(scene: Scene, tile = 8, skirt = 8000): M
   const positions = new Float32Array(NX * NZ * 3);
   const uvs = new Float32Array(NX * NZ * 2);
   for (let j = 0; j < NZ; j++) {
-    const zBab = -zDems[j];
+    const zBab = -(zDems[j] - DEM_OFF_Z);
     for (let i = 0; i < NX; i++) {
+      const xBab = xs[i] - DEM_OFF_X;
       const gi = Math.min(g.nx - 1, Math.max(0, i - 1));
       const gj = Math.min(g.nz - 1, Math.max(0, j - 1));
       const border = i === 0 || j === 0 || i === NX - 1 || j === NZ - 1;
       const y = g.h[gj * g.nx + gi] - (border ? 6 : 0);
       const k = j * NX + i;
-      positions[k * 3] = xs[i];
+      positions[k * 3] = xBab;
       positions[k * 3 + 1] = y;
       positions[k * 3 + 2] = zBab;
-      uvs[k * 2] = xs[i] / tile;
+      uvs[k * 2] = xBab / tile;
       uvs[k * 2 + 1] = zBab / tile;
     }
   }
@@ -268,10 +290,12 @@ export function buildBabylonSatellitePatchMesh(
 ): Mesh | null {
   if (!G) return null;
   const g = G;
-  const zDemMin = -zBabMax;
-  const zDemMax = -zBabMin;
-  const i0 = Math.max(0, Math.ceil((xMin - g.x0) / g.step));
-  const i1 = Math.min(g.nx - 1, Math.floor((xMax - g.x0) / g.step));
+  const xDemMin = xMin + DEM_OFF_X;
+  const xDemMax = xMax + DEM_OFF_X;
+  const zDemMin = -zBabMax + DEM_OFF_Z;
+  const zDemMax = -zBabMin + DEM_OFF_Z;
+  const i0 = Math.max(0, Math.ceil((xDemMin - g.x0) / g.step));
+  const i1 = Math.min(g.nx - 1, Math.floor((xDemMax - g.x0) / g.step));
   const j0 = Math.max(0, Math.ceil((zDemMin - g.z0) / g.step));
   const j1 = Math.min(g.nz - 1, Math.floor((zDemMax - g.z0) / g.step));
   const NX = i1 - i0 + 1;
@@ -282,10 +306,10 @@ export function buildBabylonSatellitePatchMesh(
   const uvs = new Float32Array(NX * NZ * 2);
   for (let lj = 0; lj < NZ; lj++) {
     const gj = j0 + lj;
-    const wz = -(g.z0 + gj * g.step);
+    const wz = -(g.z0 + gj * g.step - DEM_OFF_Z);
     for (let li = 0; li < NX; li++) {
       const gi = i0 + li;
-      const wx = g.x0 + gi * g.step;
+      const wx = g.x0 + gi * g.step - DEM_OFF_X;
       const wy = g.h[gj * g.nx + gi];
       const k = lj * NX + li;
       positions[k * 3] = wx;

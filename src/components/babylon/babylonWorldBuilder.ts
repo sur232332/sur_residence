@@ -8,6 +8,7 @@ import {
 import earcut from 'earcut';
 import {
   elev,
+  legacyThreeXZToBlosmXZ,
   lonLatToBabylonXZ,
   maxElevPoly,
   minElevPoly,
@@ -223,6 +224,9 @@ export async function loadBabylonWorldData(): Promise<ParsedBabylonWorld> {
     'Ավան-Առինջ': 'Ավան-Առինջ',
   };
 
+  const [dcX, dcZ] = legacyThreeXZToBlosmXZ(413.8, 137.0);
+  const [ycX] = legacyThreeXZToBlosmXZ(400, 0);
+
   for (const feat of fc.features || []) {
     const p = feat.properties || {};
     const g = feat.geometry;
@@ -250,10 +254,10 @@ export async function loadBabylonWorldData(): Promise<ParsedBabylonWorld> {
         amIdx = 4;
         heroIndexMap.sports = bIdx;
         gymsCentroid = [cx, cz];
-      } else if (/երևան սիթի|yerevan city/i.test(nameAll) && heroIndexMap.shopping === undefined && cx > 400) {
+      } else if (/երևան սիթի|yerevan city/i.test(nameAll) && heroIndexMap.shopping === undefined && cx > ycX) {
         amIdx = 0;
         heroIndexMap.shopping = bIdx;
-      } else if (p.building === 'kindergarten' && heroIndexMap.daycare === undefined && Math.hypot(cx - 415, cz + 137) < 80) {
+      } else if (p.building === 'kindergarten' && heroIndexMap.daycare === undefined && Math.hypot(cx - dcX, cz - dcZ) < 80) {
         amIdx = 1;
         heroIndexMap.daycare = bIdx;
       } else if (/124/.test(nameAll) && p.building === 'school' && heroIndexMap.school === undefined) {
@@ -378,14 +382,16 @@ export async function loadBabylonWorldData(): Promise<ParsedBabylonWorld> {
     if (bestShop >= 0) heroIndexMap.shop = bestShop;
   }
 
-  // 40-space front parking lot in front of Marshal Babajanyan 18/13 (Babylon +Z = North!)
-  // 18/13 center is ~(604.4, +233.0), Babajanyan St is at z = +273.8 -> front lot is z = +253.5 and +262.0
-  for (let row = 0; row < 2; row++) {
-    const pz = row === 0 ? 253.5 : 262.0;
-    const ry = row === 0 ? 0 : Math.PI;
-    for (let slot = 0; slot < 16; slot++) {
-      if (hash(slot, row * 19 + 7) < 0.25) continue;
-      parkedCars.push({ x: 581.5 + slot * 3.05, z: pz, ry, colorIdx: (slot * 3 + row * 5) % 8 });
+  // 40-space front parking lot in front of Marshal Babajanyan 18/13 (relative to Blosm TM gymsCentroid)
+  if (gymsCentroid) {
+    const [gx, gz] = gymsCentroid;
+    for (let row = 0; row < 2; row++) {
+      const pz = gz + (row === 0 ? 20.5 : 29.0);
+      const ry = row === 0 ? 0 : Math.PI;
+      for (let slot = 0; slot < 16; slot++) {
+        if (hash(slot, row * 19 + 7) < 0.25) continue;
+        parkedCars.push({ x: gx - 23.0 + slot * 3.05, z: pz, ry, colorIdx: (slot * 3 + row * 5) % 8 });
+      }
     }
   }
 

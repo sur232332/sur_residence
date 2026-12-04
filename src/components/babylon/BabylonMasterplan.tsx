@@ -24,10 +24,12 @@ import { AMENITIES, AmenityId } from '@/config/avanAmenities';
 import { AMENITY_ICONS } from '@/components/ui/AmenityBar';
 import {
   applyFlatZones,
+  babylonXZToLonLat,
   buildBabylonSatellitePatchMesh,
   buildBabylonTerrainMesh,
   elev,
   FlatZone,
+  legacyThreeXZToBlosmXZ,
   loadBabylonTerrain,
   lonLatToBabylonXZ,
 } from './babylonTerrain';
@@ -96,8 +98,8 @@ const POI_STYLE: Record<string, string> = {
   parking: 'border-slate-300/60 bg-slate-900/85 text-slate-100',
 };
 
-/** Helper: convert legacy Three.js amenity z (-North) to Babylon LH z (+North) */
-const amBabXZ = (a: { x: number; z: number }): [number, number] => [a.x, -a.z];
+/** Helper: convert legacy Three.js amenity (x, z) to exact Blosm Transverse Mercator Babylon LH (x, z) */
+const amBabXZ = (a: { x: number; z: number }): [number, number] => legacyThreeXZToBlosmXZ(a.x, a.z);
 
 export const BabylonMasterplan: React.FC<Props> = ({
   selectedId,
@@ -249,13 +251,13 @@ export const BabylonMasterplan: React.FC<Props> = ({
     scene.imageProcessingConfiguration.exposure = 1.05;
     scene.imageProcessingConfiguration.contrast = 1.08;
 
-    // ArcRotateCamera: starts overlooking Babajanyan 18/13 & central Avan
+    // ArcRotateCamera: starts overlooking Babajanyan 18/13 (Blosm TM origin) & central Avan
     const camera = new ArcRotateCamera(
       'AvanCam',
       Math.PI * 0.62,
       Math.PI * 0.30,
-      580,
-      new Vector3(580, 12, 220),
+      460,
+      new Vector3(40, 12, -10),
       scene
     );
     camera.attachControl(canvas, true);
@@ -393,8 +395,7 @@ export const BabylonMasterplan: React.FC<Props> = ({
         const [xMin, zBabMax] = lonLatToBabylonXZ(satInfo.lonMin, satInfo.latMax);
         const [xMax, zBabMin] = lonLatToBabylonXZ(satInfo.lonMax, satInfo.latMin);
         const satMesh = buildBabylonSatellitePatchMesh(scene, xMin, xMax, zBabMin, zBabMax, (wx, wz) => {
-          const lon = 44.571 + wx / (111319.49 * Math.cos((40.218 * Math.PI) / 180));
-          const lat = 40.218 + wz / 111132.95;
+          const [lon, lat] = babylonXZToLonLat(wx, wz);
           const u = (lon - satInfo.lonMin) / (satInfo.lonMax - satInfo.lonMin);
           const vFrac = (mercY(lat) - mNorth) / (mSouth - mNorth);
           return [u, 1 - vFrac];
@@ -611,7 +612,7 @@ export const BabylonMasterplan: React.FC<Props> = ({
       };
     };
     if (command.type === 'overview') {
-      startFlight(Math.PI * 0.62, Math.PI * 0.30, 880, new Vector3(320, 12, 100), 1.4);
+      startFlight(Math.PI * 0.62, Math.PI * 0.30, 820, new Vector3(0, 12, -40), 1.4);
     } else if (command.type === 'fly') {
       const a = AMENITIES.find((x) => x.id === command.id);
       if (!a) return;

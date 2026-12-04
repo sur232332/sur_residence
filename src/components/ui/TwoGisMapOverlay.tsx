@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { AMENITIES, AmenityId } from '@/config/avanAmenities';
-import { babylonXZToLonLat } from '@/components/babylon/babylonTerrain';
+import { babylonXZToLonLat, legacyThreeXZToBlosmXZ } from '@/components/babylon/babylonTerrain';
 
 interface Props {
   open: boolean;
@@ -56,7 +56,8 @@ export const TwoGisMapOverlay: React.FC<Props> = ({ open, onSelectBuilding, onCl
 
       // Clickable markers for all major 3D landmarks -> jump straight into Babylon.js 3D view!
       for (const a of AMENITIES) {
-        const [lon, lat] = babylonXZToLonLat(a.x, -a.z);
+        const [bx, bz] = legacyThreeXZToBlosmXZ(a.x, a.z);
+        const [lon, lat] = babylonXZToLonLat(bx, bz);
         const icon = L.divIcon({
           className: 'avan-2d-pin',
           html: `<div style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;background:#0f172a;color:#fde68a;border:2px solid #f5c451;border-radius:9999px;padding:3px 9px;font-size:11px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.35);cursor:pointer;"><span>${a.label}</span></div>`,
@@ -114,7 +115,8 @@ export const TwoGisMapOverlay: React.FC<Props> = ({ open, onSelectBuilding, onCl
             key: apiKey,
           });
           for (const a of AMENITIES) {
-            const [lon, lat] = babylonXZToLonLat(a.x, -a.z);
+            const [bx, bz] = legacyThreeXZToBlosmXZ(a.x, a.z);
+            const [lon, lat] = babylonXZToLonLat(bx, bz);
             const mk = new window.mapgl.Marker(mapglInstance, {
               coordinates: [lon, lat],
               label: { text: a.label },
