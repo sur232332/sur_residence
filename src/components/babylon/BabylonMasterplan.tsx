@@ -16,7 +16,6 @@ import {
   PBRMaterial,
   Scene,
   ShadowGenerator,
-  SSAO2RenderingPipeline,
   Texture,
   Vector3,
 } from '@babylonjs/core';
@@ -299,14 +298,14 @@ export const BabylonMasterplan: React.FC<Props> = ({
     const hemi = new HemisphericLight('HemiLight', new Vector3(0, 1, 0), scene);
     hemi.intensity = 0.8;
 
-    // CascadedShadowGenerator (4 cascades, PCF soft shadows, tuned for 60+ FPS on Intel Iris Xe)
+    // CascadedShadowGenerator (1024, 2 cascades, PCF soft shadows — 60+ FPS on Intel Iris Xe!)
     let shadowGen: CascadedShadowGenerator | null = null;
     try {
       shadowGen = new CascadedShadowGenerator(1024, sun);
-      shadowGen.numCascades = 4;
+      shadowGen.numCascades = 2;
       shadowGen.stabilizeCascades = true;
       shadowGen.lambda = 0.72;
-      shadowGen.shadowMaxZ = 950;
+      shadowGen.shadowMaxZ = 650;
       shadowGen.bias = 0.0012;
       shadowGen.normalBias = 0.025;
       shadowGen.usePercentageCloserFiltering = true;
@@ -315,31 +314,15 @@ export const BabylonMasterplan: React.FC<Props> = ({
       console.warn('[Babylon] CascadedShadowGenerator fallback:', e);
     }
 
-    // SSAO2RenderingPipeline (deep contact ambient occlusion for building bases, balconies & courtyards)
-    let ssao: SSAO2RenderingPipeline | null = null;
-    try {
-      if (engine.webGLVersion >= 2) {
-        ssao = new SSAO2RenderingPipeline('SSAO2', scene, { ssaoRatio: 0.4, blurRatio: 0.4 }, [camera], false);
-        ssao.radius = 2.0;
-        ssao.totalStrength = 0.85;
-        ssao.expensiveBlur = false;
-        ssao.samples = 12;
-        ssao.maxZ = 750;
-      }
-    } catch (e) {
-      console.warn('[Babylon] SSAO2 skipped:', e);
-    }
-
-    // DefaultRenderingPipeline (FXAA, Bloom, Sharpen, ACES ImageProcessing)
+    // DefaultRenderingPipeline (FXAA, Bloom, Sharpen, ACES ImageProcessing — no heavy SSAO2!)
     const pipeline = new DefaultRenderingPipeline('DefaultPipeline', true, scene, [camera]);
     pipeline.fxaaEnabled = true;
     pipeline.bloomEnabled = true;
-    pipeline.bloomThreshold = 0.82;
-    pipeline.bloomWeight = 0.28;
-    pipeline.bloomKernel = 48;
+    pipeline.bloomThreshold = 0.84;
+    pipeline.bloomWeight = 0.25;
+    pipeline.bloomKernel = 40;
     pipeline.bloomScale = 0.5;
-    pipeline.sharpenEnabled = true;
-    pipeline.sharpen.edgeAmount = 0.16;
+    pipeline.sharpenEnabled = false;
     pipeline.imageProcessingEnabled = true;
 
     stateRef.current.scene = scene;
@@ -388,16 +371,18 @@ export const BabylonMasterplan: React.FC<Props> = ({
           blockIdxSet.add(i);
         });
 
-        // 1. Grass DEM terrain mesh
+        // 1. Lush Green Armenian Grass DEM terrain mesh
         const terrainMesh = buildBabylonTerrainMesh(scene, 8);
         const grassMat = new PBRMaterial('GrassTerrainMat', scene);
         const grassTex = new Texture('/textures/grass/diff.jpg', scene);
         grassTex.uScale = 1; grassTex.vScale = 1;
         grassMat.albedoTexture = grassTex;
-        grassMat.albedoColor = Color3.FromHexString('#b2cc88');
-        grassMat.roughness = 0.96;
+        grassMat.albedoColor = Color3.FromHexString('#7cb352');
+        grassMat.roughness = 0.94;
         grassMat.metallic = 0.0;
+        grassMat.freeze();
         terrainMesh.material = grassMat;
+        terrainMesh.freezeWorldMatrix();
         stateRef.current.terrainMesh = terrainMesh;
 
         // 2. Exact 15m DEM Esri World Imagery Satellite Patch
@@ -420,7 +405,9 @@ export const BabylonMasterplan: React.FC<Props> = ({
           satMat.roughness = 0.96;
           satMat.metallic = 0.0;
           satMat.zOffset = 1; // push slightly behind roads (+0.14m, zOffset -2)
+          satMat.freeze();
           satMesh.material = satMat;
+          satMesh.freezeWorldMatrix();
           stateRef.current.satMesh = satMesh;
         }
 
@@ -584,7 +571,6 @@ export const BabylonMasterplan: React.FC<Props> = ({
     return () => {
       disposed = true;
       window.removeEventListener('resize', onResize);
-      ssao?.dispose();
       pipeline.dispose();
       shadowGen?.dispose();
       scene.dispose();

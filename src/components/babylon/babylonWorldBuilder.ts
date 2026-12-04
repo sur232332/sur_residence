@@ -389,14 +389,28 @@ export async function loadBabylonWorldData(): Promise<ParsedBabylonWorld> {
     }
   }
 
-  // Extra courtyard trees near residential blocks (kept clean outside buildings)
-  for (let i = 0; i < buildings.length; i += 5) {
-    if (treesFar.length >= 420) break;
+  // Extra street & courtyard trees along roads and residential blocks for lush green Avan
+  for (let i = 0; i < buildings.length; i += 4) {
+    if (treesFar.length >= 460) break;
     const [cx, cz] = polyCentroid(buildings[i].flat);
-    if (Math.abs(cx) > 1200 || Math.abs(cz) > 1200) continue;
+    if (Math.abs(cx) > 1350 || Math.abs(cz) > 1350) continue;
     const ang = hash(i, 11) * Math.PI * 2;
-    const tx = cx + Math.cos(ang) * 22, tz = cz + Math.sin(ang) * 22;
-    treesFar.push({ x: tx, z: tz, s: 0.9 + hash(i, 13) * 0.45 });
+    const tx = cx + Math.cos(ang) * 21, tz = cz + Math.sin(ang) * 21;
+    treesFar.push({ x: tx, z: tz, s: 0.95 + hash(i, 13) * 0.45 });
+  }
+  // Street-lined avenue trees along main roads
+  for (const r of roads) {
+    if (r.cls > 3 || treesNear.length >= 420) continue;
+    for (let i = 0; i < r.flat.length - 2; i += 6) {
+      if (treesNear.length >= 420) break;
+      const x0 = r.flat[i], z0 = r.flat[i + 1], x1 = r.flat[i + 2], z1 = r.flat[i + 3];
+      const L = Math.hypot(x1 - x0, z1 - z0);
+      if (L < 10) continue;
+      const nx = -(z1 - z0) / L, nz = (x1 - x0) / L;
+      const side = treesNear.length % 2 === 0 ? 1 : -1;
+      const off = r.width / 2 + 3.4;
+      treesNear.push({ x: (x0 + x1) / 2 + nx * off * side, z: (z0 + z1) / 2 + nz * off * side, s: 0.9 + hash(treesNear.length, 5) * 0.38, kind: treesNear.length % 3 });
+    }
   }
 
   driveCandidates.sort((a, b) => b.len - a.len);
@@ -507,10 +521,10 @@ const rgbOf = (hex: string, k = 1): [number, number, number] => {
   return [Math.min(1, c.r * k), Math.min(1, c.g * k), Math.min(1, c.b * k)];
 };
 
-const TUFF = ['#d9a58a', '#cf9a7e', '#e0b08f', '#c98f74', '#d6a07d'];
-const BEIGE = ['#e3c4a0', '#dcc7a6', '#e8d6b8', '#d9bf98'];
-const WHITE = ['#eee8dc', '#e6e0d2', '#f2efe6', '#e9e1cf'];
-const PANEL = ['#d3c9b8', '#cbc1ae', '#dcd3c2', '#c6bba7'];
+const TUFF = ['#d98d70', '#cf7f64', '#e09c7e', '#c8775e', '#d69074'];
+const BEIGE = ['#e2b48d', '#d8a680', '#e6be98', '#d29e76'];
+const WHITE = ['#eee6d8', '#e5dccb', '#f0eadf', '#e7dec9'];
+const PANEL = ['#d4977c', '#c98a70', '#dc9f84', '#c5846a'];
 const GARAGE = ['#a79f93', '#b8a58a', '#9d9488'];
 const ROOF_FLAT = ['#9a978f', '#8c8a85', '#a5a29a', '#7f7d78'];
 const ROOF_HIP = ['#9aa3a8', '#7f9fb0', '#a0522d', '#8c5b3e', '#b5573b'];
@@ -700,14 +714,18 @@ export function buildBabylonProceduralCity(
   const roofMat = mkPBR('OsmRoofMat', { map: roofTex, rough: 0.92, double: true });
   const plinthMat = mkPBR('OsmPlinthMat', { color: '#585652', rough: 0.94 });
   const apronMat = mkPBR('BuildingApronMat', { map: pavTex, color: '#d8d2c6', rough: 0.88, zOff: -1.5 });
-  const asphaltMat = mkPBR('AsphaltMat', { map: asphTex, color: '#7a808a', rough: 0.84, metal: 0.04, zOff: -2 });
-  const courtAsphaltMat = mkPBR('CourtAsphaltMat', { map: asphTex, color: '#9ca3ad', rough: 0.88, zOff: -2 });
+  const asphaltMat = mkPBR('AsphaltMat', { map: asphTex, color: '#464b54', rough: 0.82, metal: 0.04, zOff: -2 });
+  const courtAsphaltMat = mkPBR('CourtAsphaltMat', { map: asphTex, color: '#646a75', rough: 0.86, zOff: -2 });
+  const curbsMat = mkPBR('CurbsMat', { color: '#e6e1d6', rough: 0.84 });
   const walkMat = mkPBR('WalkMat', { map: pavTex, color: '#e4dfd4', rough: 0.9, zOff: -1.5 });
   const footMat = mkPBR('FootMat', { color: '#c8bc9f', rough: 0.94, zOff: -1.6 });
   const marksMat = mkPBR('MarksMat', { color: '#f8f7f2', rough: 0.8, zOff: -3 });
-  const greenMat = mkPBR('GreenPolyMat', { color: '#78a85c', rough: 0.95, zOff: -0.5 });
+  const greenMat = mkPBR('GreenPolyMat', { color: '#5fa346', rough: 0.95, zOff: -0.5 });
   const playMat = mkPBR('PlayPolyMat', { color: '#d47c54', rough: 0.9, zOff: -2.2 });
   const pitchMat = mkPBR('PitchPolyMat', { map: pitchTex, rough: 0.88, zOff: -2.2 });
+
+  // Freeze static materials that do not animate with time-of-day (major Iris Xe FPS boost!)
+  [roofMat, plinthMat, apronMat, curbsMat, walkMat, footMat, marksMat, greenMat, playMat, pitchMat].forEach((m) => m.freeze());
 
   const balc = new BabBuf(), plain = new BabBuf(), roofs = new BabBuf(), plinth = new BabBuf(), apron = new BabBuf();
   apron.follow = 0.085;
@@ -811,24 +829,42 @@ export function buildBabylonProceduralCity(
     }
   });
 
-  // Roads (subdivided to max 2m segments + centerline vertex, elev + 0.14)
-  const asphalt = new BabBuf(), courtAsphalt = new BabBuf(), walk = new BabBuf(), foot = new BabBuf(), marks = new BabBuf();
+  // Roads (subdivided to max 2m segments + centerline vertex, elev + 0.14) + raised 3D concrete curbs
+  const asphalt = new BabBuf(), courtAsphalt = new BabBuf(), walk = new BabBuf(), foot = new BabBuf(), marks = new BabBuf(), curbs = new BabBuf();
   asphalt.follow = 0.14;
   courtAsphalt.follow = 0.14;
   walk.follow = 0.10;
   foot.follow = 0.12;
   marks.follow = 0.165;
+  curbs.follow = 0.14;
   for (const r of world.roads) {
     const flat = densify(r.flat, 2);
     if (r.cls <= 4) {
       addRibbon(walk, flat, r.width + 4.4, 0, 2.2);
       addRibbon(asphalt, flat, r.width, (6 - r.cls) * 0.004, 5);
+      // Raised 3D curbs along carriageway edges
+      if (r.cls <= 3) {
+        const n = flat.length / 2;
+        const z2: [number, number] = [0, 0];
+        for (let i = 0; i < n - 1; i++) {
+          const x0 = flat[i * 2], z0 = flat[i * 2 + 1], x1 = flat[i * 2 + 2], z1 = flat[i * 2 + 3];
+          const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
+          const nx = -dz / L, nz = dx / L;
+          for (const side of [-1, 1]) {
+            const o0 = (r.width / 2) * side, o1 = (r.width / 2 + 0.24) * side;
+            const a0: V3 = [x0 + nx * o0, 0.15, z0 + nz * o0], b0: V3 = [x0 + nx * o1, 0.15, z0 + nz * o1];
+            const b1: V3 = [x1 + nx * o1, 0.15, z1 + nz * o1], a1: V3 = [x1 + nx * o0, 0.15, z1 + nz * o0];
+            curbs.tri(a0, b0, b1, [0, 1, 0], z2, z2, z2);
+            curbs.tri(a0, b1, a1, [0, 1, 0], z2, z2, z2);
+          }
+        }
+      }
     } else if (r.cls === 5) {
       addRibbon(courtAsphalt, flat, r.width, 0, 4.2);
     } else {
       addRibbon(foot, flat, 2.4, 0, 2.2);
     }
-    if (r.cls <= 2) addRibbon(marks, flat, 0.22, 0, 4);
+    if (r.cls <= 2) addRibbon(marks, flat, 0.24, 0, 4);
   }
 
   const playBuf = buildSubdividedPolys(world.playgroundPolys, 0.16, 2);
@@ -856,13 +892,16 @@ export function buildBabylonProceduralCity(
   const mFoot = foot.toMesh('RoadsFoot', scene, footMat, false);
   const mCourt = courtAsphalt.toMesh('RoadsCourt', scene, courtAsphaltMat, false);
   const mAsph = asphalt.toMesh('RoadsAsphalt', scene, asphaltMat, false);
+  const mCurbs = curbs.toMesh('RoadsCurbs', scene, curbsMat, false);
   const mMarks = marks.toMesh('RoadsMarks', scene, marksMat, false);
   const mPlay = playBuf.toMesh('PlaygroundsMesh', scene, playMat, false);
   const mPitch = pitchBuf.toMesh('PitchesMesh', scene, pitchMat, false);
   const greenMesh = greenBuf.pos.length > 0 ? greenBuf.toMesh('GreenPolysMesh', scene, greenMat, false) : null;
 
-  const meshes = [mBalc, mPlain, mRoofs, mPlinth, mApron, mWalk, mFoot, mCourt, mAsph, mMarks, mPlay, mPitch];
+  const meshes = [mBalc, mPlain, mRoofs, mPlinth, mApron, mWalk, mFoot, mCourt, mAsph, mCurbs, mMarks, mPlay, mPitch];
   if (greenMesh) meshes.push(greenMesh);
+  // Freeze world matrices on all static procedural city meshes for 60+ FPS
+  meshes.forEach((m) => m.freezeWorldMatrix());
 
   return {
     meshes,

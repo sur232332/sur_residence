@@ -52,7 +52,7 @@ interface TrafficCar {
   slotIndex: number;
 }
 
-function tuneGlbMaterial(mat: Material, isFoliage: boolean, emissiveOut: PBRMaterial[]) {
+function tuneGlbMaterial(mat: Material, isFoliage: boolean, emissiveOut: PBRMaterial[], freezeStatic = true) {
   if (!(mat instanceof PBRMaterial)) return;
   if (isFoliage || /leaves|foliage|card/i.test(mat.name)) {
     // STRICT Babylon foliage standard: NO alpha blend Z-sorting bugs!
@@ -61,14 +61,22 @@ function tuneGlbMaterial(mat: Material, isFoliage: boolean, emissiveOut: PBRMate
     mat.backFaceCulling = false;
     mat.needDepthPrePass = false;
     mat.roughness = Math.max(mat.roughness ?? 0.75, 0.72);
+    if (freezeStatic) mat.freeze();
     return;
+  }
+  if (/pinktuff|tuff/i.test(mat.name)) {
+    // Rich warm Armenian pink/apricot tuff under ACES Filmic
+    mat.albedoColor = new Color3(1.08, 0.96, 0.90);
   }
   if (mat.emissiveTexture || /emissive|porchled/i.test(mat.name)) {
     emissiveOut.push(mat);
+    if (/glass|window/i.test(mat.name)) mat.environmentIntensity = 1.65;
+    return; // keep unfrozen so Day/Sunset/Night slider updates emissiveIntensity
   }
   if (/glass|window/i.test(mat.name)) {
     mat.environmentIntensity = 1.65;
   }
+  if (freezeStatic) mat.freeze();
 }
 
 /**
@@ -142,14 +150,17 @@ export async function loadBabylonModels(
           root.position.y += maxH - actualMinY;
         }
 
-        // Solid basalt plinth extending down to minElev - 2.0m
-        const plinthH = Math.max(2.0, maxH - minH + 2.0);
+        // Solid basalt plinth extending down to minElev - 2.5m + freeze static world matrices for 60+ FPS
+        const plinthH = Math.max(2.5, maxH - minH + 2.5);
         const plinth = MeshBuilder.CreateBox(`Plinth_${key}`, { width: p.len * 0.995, height: plinthH + 0.1, depth: p.depth * 0.995 }, scene);
         plinth.material = plinthMat;
         plinth.parent = root;
         plinth.position.set(0, -plinthH / 2 + 0.05, 0);
         plinth.receiveShadows = true;
         shadowGen?.addShadowCaster(plinth, false);
+        root.computeWorldMatrix(true);
+        res.meshes.forEach((m) => m.freezeWorldMatrix());
+        plinth.freezeWorldMatrix();
       } catch (e) {
         console.warn(`[Babylon] Hero ${file} skipped:`, e);
       }
@@ -196,6 +207,7 @@ export async function loadBabylonModels(
       const matBuf = buildMatrices(minV, maxV);
       for (const m of validMeshes) {
         m.thinInstanceSetBuffer('matrix', matBuf, 16, false);
+        m.freezeWorldMatrix();
         if (castShadow && !isFoliage) shadowGen?.addShadowCaster(m, false);
       }
       return { meshes: validMeshes, boxMin: minV };
@@ -252,7 +264,7 @@ export async function loadBabylonModels(
     shadowGen?.addShadowCaster(plinthBox, false);
   }
 
-  // 3. Instanced Trees (tree_oak.glb + tree_poplar.glb + tree_cards.glb) with MATERIAL_ALPHATEST
+  // 3. Instanced Trees (tree_oak.glb + tree_poplar.glb) with MATERIAL_ALPHATEST, cleanly grounded above terrain
   const oaks = world.treesNear.filter((t) => t.kind % 3 !== 1);
   const poplars = world.treesNear.filter((t) => t.kind % 3 === 1);
   const buildTreeMatrices = (list: { x: number; z: number; s: number }[], scaleMul = 1) => (minV: Vector3) => {
@@ -262,15 +274,15 @@ export async function loadBabylonModels(
       const sc = tr.s * scaleMul;
       s.set(sc, sc, sc);
       Quaternion.RotationYawPitchRollToRef(((i * 2.399) % (Math.PI * 2)), 0, 0, q);
-      t.set(tr.x, elev(tr.x, tr.z) - 0.1 - minV.y * sc, tr.z);
+      t.set(tr.x, elev(tr.x, tr.z) + 0.02 - minV.y * sc, tr.z);
       Matrix.ComposeToRef(s, q, t, m);
       m.copyToArray(buf, i * 16);
     });
     return buf;
   };
-  if (oaks.length > 0) await loadThinInstancedGlb('tree_oak.glb', true, false, buildTreeMatrices(oaks, 1.0));
-  if (poplars.length > 0) await loadThinInstancedGlb('tree_poplar.glb', true, false, buildTreeMatrices(poplars, 0.8));
-  if (world.treesFar.length > 0) await loadThinInstancedGlb('tree_oak.glb', true, false, buildTreeMatrices(world.treesFar.slice(0, 220), 0.95));
+  const allOaks = [...oaks, ...world.treesFar.slice(0, 320)];
+  if (allOaks.length > 0) await loadThinInstancedGlb('tree_oak.glb', true, false, buildTreeMatrices(allOaks, 1.0));
+  if (poplars.length > 0) await loadThinInstancedGlb('tree_poplar.glb', true, false, buildTreeMatrices(poplars, 0.85));
 
   // 4. Instanced Playgrounds (playhouse.glb) on all verified 2GIS + OSM playgrounds
   const playPois = world.pois.filter((p) => p.category === 'playground');

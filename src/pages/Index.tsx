@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Globe2, Moon, Sun, Sunrise } from 'lucide-react';
+import { Globe2, Map as MapIcon, Moon, Sun, Sunrise } from 'lucide-react';
 import { AmenityId } from '@/config/avanAmenities';
 import { BabylonMasterplan, MapCommand } from '@/components/babylon/BabylonMasterplan';
 import { AmenityBar } from '@/components/ui/AmenityBar';
 import { InfoCard } from '@/components/ui/InfoCard';
+import { TwoGisMapOverlay } from '@/components/ui/TwoGisMapOverlay';
 
 function formatHour(h: number): string {
   const hh = Math.floor(h);
@@ -13,8 +14,8 @@ function formatHour(h: number): string {
 
 export default function Index() {
   const [selectedId, setSelectedId] = useState<AmenityId | null>(null);
-  const [flat, setFlat] = useState(false);
-  const [satellite, setSatellite] = useState(true);
+  const [map2dOpen, setMap2dOpen] = useState(false);
+  const [satellite, setSatellite] = useState(false); // Rich green Armenian grass PBR by default; toggle Esri Satellite anytime!
   const [timeOfDay, setTimeOfDay] = useState(13.5); // 6.0..23.5 (13.5 = Day, 18.75 = Sunset, 21.5 = Night)
   const [command, setCommand] = useState<MapCommand | null>(null);
 
@@ -45,19 +46,17 @@ export default function Index() {
   );
 
   const select = (id: AmenityId) => {
+    setMap2dOpen(false);
     setSelectedId(id);
-    setFlat(false);
     send({ type: 'fly', id });
   };
   const overview = () => {
+    setMap2dOpen(false);
     setSelectedId(null);
-    setFlat(false);
     send({ type: 'overview' });
   };
   const toggleView = () => {
-    const next = !flat;
-    setFlat(next);
-    send({ type: 'view', top: next });
+    setMap2dOpen((prev) => !prev);
   };
 
   return (
@@ -129,11 +128,18 @@ export default function Index() {
         <button
           type="button"
           onClick={toggleView}
-          className="rounded-full border border-white/20 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur hover:bg-slate-900"
+          className="flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur hover:bg-slate-900"
         >
-          {flat ? '3D տեսք' : '2D քարտեզ'}
+          <MapIcon className="h-3.5 w-3.5" />
+          <span>{map2dOpen ? '3D տեսք' : '2D / 2GIS Քարտեզ'}</span>
         </button>
       </div>
+
+      <TwoGisMapOverlay
+        open={map2dOpen}
+        onSelectBuilding={select}
+        onClose={() => setMap2dOpen(false)}
+      />
 
       <div className="pointer-events-none fixed left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 sm:left-6 sm:top-6">
         <div className="rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-2.5 shadow-xl backdrop-blur-xl">
